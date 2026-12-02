@@ -2547,6 +2547,19 @@ const CONFIG = {
     "Team B – Kajal":  ["Asif Javed","Prerna Bhojwani","Vimala Chaudhary","Sanskar Sahu","Vivek S","Prasad P","Vansh Kumar","Vanshri M","Vrushali Patole","Deepali Tondre"],
     "Team A – Sagar":  ["Seeya Arondekar","Ashutosh Patil","Prajwal Mute","Ananya Raj","Yash Kanake","Karina Panchal","Pranjal Jadhao","Shreyash Kasture","Janhavi Patil","Arvindkumar Pallar","Ansh Chaudhary"]
   },
+  // From 1 Dec 2026 Mobility works in 7 teams under 2 POCs (Asma, Sania). Dates before TEAM_SWITCH keep the TEAMS above.
+  // Team leads count in their own team. A one-word name (e.g. "Aditi") matches any Mobility agent with that first name.
+  TEAM_SWITCH: "2026-12-01",
+  TEAMS_NEW: {
+    "Team Bipasha": ["Bipasha Saha","Vedika Awal","Pranjal Jadhao","Ananya Raj","Prerna Bhojwani"],
+    "Team Kaif":    ["Kaif Mutwali","Vrushali Patole","Vansh Kumar","Prasad P"],
+    "Team Harshit": ["Harshit","Karina Panchal","Prajwal Mute","Aditya Phule","Seeya Arondekar"],
+    "Team Aditi":   ["Aditi","Ansh Chaudhary","Arvindkumar Pallar","Janhavi Patil","Sonali Chatap"],
+    "Team Ashish":  ["Ashish","Yash Kanake","Ashutosh Patil","Vimala Chaudhary","Nikhil Kherde"],
+    "Team Asif":    ["Asif Javed","Lajri P","Vivek S","Sanskar Sahu","Deepali Tondre"],
+    "Team Rohit":   ["Rohit B","Aditya Nigam","Vanshri M","Shreyash Kasture"]
+  },
+  POC: { "Asma": ["Team Bipasha","Team Kaif","Team Harshit","Team Aditi"], "Sania": ["Team Ashish","Team Asif","Team Rohit"] },
   // Ergonomics (non-furniture) teams — demo reports only, read from the "Non-Ergo" tab of the Office Chairs demo sheet.
   // Names as in the demo sheet; first-name-only entries match any agent with that first name.
   NONERGO_TEAMS: {
@@ -2597,17 +2610,33 @@ const mean = a => a.length ? a.reduce((s,x)=>s+x,0)/a.length : null;
 /* ---------- roster ---------- */
 const excluded = new Set(); CONFIG.EXCLUDE.forEach(n => { excluded.add(n.trim().toLowerCase()); excluded.add(short(n)); });
 const isExcluded = n => excluded.has(String(n).trim().toLowerCase()) || excluded.has(short(n));
-const FULL = {}, SHORT = {};
-function addRoster(team, names){ names.forEach(n=>{ FULL[n.trim().toLowerCase()] = team; const k=short(n); SHORT[k] = (SHORT[k] && SHORT[k]!==team) ? "__dup" : team; }); }
+const FULL = {}, SHORT = {}, FULL2 = {}, SHORT2 = {}, FIRST2 = {};
+function addRoster(team, names, F, S){ F=F||FULL; S=S||SHORT; names.forEach(n=>{ F[n.trim().toLowerCase()] = team; const k=short(n); S[k] = (S[k] && S[k]!==team) ? "__dup" : team; }); }
 Object.entries(CONFIG.TEAMS).forEach(([t,l])=>addRoster(t,l)); addRoster(OC_TEAM, CONFIG.OFFICE_CHAIRS);
 Object.entries(CONFIG.FORMER||{}).forEach(([t,l])=>addRoster(t,l));
+/* roster from TEAM_SWITCH (1 Dec 2026): 7 Mobility teams + the same Ergo team */
+Object.entries(CONFIG.TEAMS_NEW||{}).forEach(([t,l])=>{ addRoster(t, l.filter(n=>n.trim().includes(" ")), FULL2, SHORT2); l.filter(n=>!n.trim().includes(" ")).forEach(n=>FIRST2[n.trim().toLowerCase()]=t); });
+addRoster(OC_TEAM, CONFIG.OFFICE_CHAIRS, FULL2, SHORT2);
+const MOB_OLD = Object.keys(CONFIG.TEAMS).sort(), MOB_NEW = Object.values(CONFIG.POC||{}).flat().filter(t=>(CONFIG.TEAMS_NEW||{})[t]);
+const isNewDate = d => !!(CONFIG.TEAM_SWITCH && d && d >= CONFIG.TEAM_SWITCH);
+/** Mobility teams that exist in the chosen dates (old teams before 1 Dec, new teams from 1 Dec) */
+function mobTeamsInRange(){ const f=(typeof state!=="undefined"&&state.from)||"", t=(typeof state!=="undefined"&&state.to)||"9999";
+  if(!CONFIG.TEAM_SWITCH) return MOB_OLD; return [...(isNewDate(t)?MOB_NEW:[]), ...(f && !isNewDate(f) ? MOB_OLD : (!f?MOB_OLD:[]))]; }
+const POC_PREFIX = "POC · ";
+const pocTeams = v => { const k=String(v||"").indexOf(POC_PREFIX)===0 ? String(v).slice(POC_PREFIX.length) : null; return k && (CONFIG.POC||{})[k] ? CONFIG.POC[k] : null; };
+const pocOf = t => Object.keys(CONFIG.POC||{}).find(k=>CONFIG.POC[k].includes(t)) || null;
+const teamMatch = rt => state.team==="All" || rt===state.team || ((pocTeams(state.team)||[]).includes(rt));
 const shortLast = n => { const w=String(n).trim().toLowerCase().replace(/[_.]+/g," ").split(/\s+/).filter(Boolean); return w.length>1 ? w[0]+" "+w[w.length-1][0] : (w[0]||""); };
 const LEFT_F = {}, LEFT_S = {}; Object.entries(CONFIG.LEFT||{}).forEach(([n,m])=>{ LEFT_F[n.trim().toLowerCase()] = m; LEFT_S[short(n)] = m; });
 const leftMonth = n => { if(!n) return null; const l=String(n).trim().toLowerCase(); return LEFT_F[l] || LEFT_S[short(n)] || LEFT_S[shortLast(n)] || null; };
 const goneOn = (n, date) => { const m = leftMonth(n); return !!(m && date && String(date).slice(0,7) > m); };   // true after their last active month
-const teamFor = (n, date) => { if(!n || isExcluded(n) || goneOn(n, date)) return null; const f=FULL[String(n).trim().toLowerCase()]; if(f) return f; for(const k of [short(n), shortLast(n)]){ const s=SHORT[k]; if(s && s!=="__dup") return s; } return null; };
+const teamFor = (n, date) => { if(!n || isExcluded(n) || goneOn(n, date)) return null;
+  const d = date || (typeof state!=="undefined" && state.to) || "", nw = isNewDate(d), F = nw ? FULL2 : FULL, S = nw ? SHORT2 : SHORT;
+  const f=F[String(n).trim().toLowerCase()]; if(f) return f; for(const k of [short(n), shortLast(n)]){ const s=S[k]; if(s && s!=="__dup") return s; }
+  if(nw){ const first=String(n).trim().toLowerCase().split(/\s+/)[0]; if(FIRST2[first]) return FIRST2[first]; const old=FULL[String(n).trim().toLowerCase()]||SHORT[short(n)]; if(old && old!=="__dup" && productOfTeam(old)!=="Mobility") return old; }
+  return null; };
 const NEV = "Ergonomics";                  // vertical for the non-furniture ergonomics teams (demos only)
-const productOfTeam = t => t===OC_TEAM ? OCP : (CONFIG.NONERGO_TEAMS||{})[t] ? NEV : "Mobility";
+const productOfTeam = t => t===OC_TEAM ? OCP : (CONFIG.NONERGO_TEAMS||{})[t] ? NEV : "Mobility";   // POC selections and all Mobility teams → Mobility
 const aliasOf = {}; Object.entries(CONFIG.ALIASES).forEach(([k,v]) => aliasOf[k.trim().toLowerCase()] = v);
 
 let DEMOS = [], SALES_ALL = [], CALLS = [], SALES = [], FRT = [], PEND = [], STAGE = [], UPDATED = "", META = {};
@@ -2750,7 +2779,7 @@ const SEC_LABEL = {calling:"Calling", demos:"Demos", marketing:"Marketing", feed
 let SCOPE = Object.assign({}, FULL_SCOPE);
 function allowedProducts(){ return SCOPE.products && SCOPE.products.length ? SCOPE.products : ["Mobility", OCP, "Ergonomics"]; }
 function allowedTeams(){
-  const all = [...Object.keys(CONFIG.TEAMS).sort(), OC_TEAM, ...Object.keys(CONFIG.NONERGO_TEAMS||{})];
+  const all = [...mobTeamsInRange(), OC_TEAM, ...Object.keys(CONFIG.NONERGO_TEAMS||{})];
   let t = SCOPE.teams && SCOPE.teams.length ? all.filter(x=>SCOPE.teams.includes(x)) : all;
   if(SCOPE.agent){ const tm = teamFor(SCOPE.agent); if(tm) t = [tm]; }
   return t.filter(x=>allowedProducts().includes(productOfTeam(x)));
@@ -2768,7 +2797,7 @@ function fillVerticals(){
 function enforceScope(){
   const ap = allowedProducts(), at = allowedTeams();
   if(ap.length===1) state.product = ap[0]; else if(state.product!=="All" && !ap.includes(state.product)) state.product = "All";
-  if(at.length===1) state.team = at[0]; else if(state.team!=="All" && !at.includes(state.team)) state.team = "All";
+  if(at.length===1) state.team = at[0]; else if(state.team!=="All" && !at.includes(state.team) && !(pocTeams(state.team)||[]).some(t=>at.includes(t))) state.team = "All";
   if(state.team!=="All" && state.product!=="All" && productOfTeam(state.team)!==state.product) state.team = "All";
 }
 function setScope(sc){
@@ -2825,7 +2854,7 @@ async function load(kind="all"){
     await fetchMonths(list);
     ingest(); UPDATED = META.updated || "";
     dot.className = CALLS.length ? (CONFIG.DATA_URL ? "dot" : "dot demo") : "dot err";
-    st.textContent = (CONFIG.DATA_URL ? "Live" : "Demo") + (UPDATED ? ` · Refreshed at ${fmtUpdated(UPDATED)}` : "") + (AUTH.name ? ` · ${AUTH.name}` : "") + " · v39";
+    st.textContent = (CONFIG.DATA_URL ? "Live" : "Demo") + (UPDATED ? ` · Refreshed at ${fmtUpdated(UPDATED)}` : "") + (AUTH.name ? ` · ${AUTH.name}` : "") + " · v40";
     const msgs = [];
     const bf = META.backfill || {};
     if(bf.done===false) msgs.push(`Pulling history from LSQ (${bf.pct||0}% done) — ${bf.text||""}. Older dates appear once it finishes.${bf.error?" Last error: "+bf.error:""}`);
@@ -2843,14 +2872,22 @@ async function load(kind="all"){
 function teamsForProduct(){ const all = allowedTeams(); return state.product==="All" ? all : all.filter(t=>productOfTeam(t)===state.product); }
 function buildSelects(){
   $("product").innerHTML = ["All","Mobility",OCP].map(p=>`<option ${p===state.product?"selected":""}>${p}</option>`).join("");
-  const teams = teamsForProduct(); if(state.team!=="All" && !teams.includes(state.team)) state.team="All";
-  const opts = `<option value="All">All teams</option>` + teams.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("");
+  const teams = teamsForProduct(); if(state.team!=="All" && !teams.includes(state.team) && !(pocTeams(state.team)||[]).some(t=>teams.includes(t))) state.team="All";
+  // grouped: POC (whole POC + its teams) · teams before 1 Dec · Ergo / Ergonomics
+  const o = t => `<option value="${esc(t)}">${esc(t)}</option>`, used = new Set();
+  let opts = `<option value="All">All teams</option>`;
+  Object.keys(CONFIG.POC||{}).forEach(k=>{ const ts = CONFIG.POC[k].filter(t=>teams.includes(t)); if(!ts.length) return; ts.forEach(t=>used.add(t));
+    opts += `<optgroup label="POC: ${esc(k)}"><option value="${esc(POC_PREFIX+k)}">${esc(k)} — all ${ts.length} teams</option>${ts.map(o).join("")}</optgroup>`; });
+  const old = teams.filter(t=>!used.has(t) && productOfTeam(t)==="Mobility"), rest = teams.filter(t=>!used.has(t) && productOfTeam(t)!=="Mobility");
+  if(old.length) opts += used.size ? `<optgroup label="Mobility teams before ${esc(dLabel(CONFIG.TEAM_SWITCH))}">${old.map(o).join("")}</optgroup>` : old.map(o).join("");
+  opts += rest.map(o).join("");
   $("team").innerHTML = opts; $("team").value = state.team;
   document.querySelectorAll(".teamsel").forEach(s=>{ s.innerHTML = opts; s.value = state.team; });
 }
 function applyRange(r){
   if(r!=="custom"){ const [f,t]=rangeDates(r); state.from=f; state.to=t; }
   state.range=r; $("from").value=state.from; $("to").value=state.to;
+  try{ buildSelects(); }catch(e){}   // team list follows the dates (new Mobility teams from 1 Dec)
   document.querySelector(".filters").classList.toggle("is-custom", r==="custom");
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.range===r));
   if(!loading && (CONFIG.DATA_URL ? AUTH.token : true) && monthsFor(prevPeriod().from,state.to).some(m=>!MONTHS[m])) load("range"); else render();
@@ -2877,7 +2914,7 @@ function setView(v){
 }
 addEventListener("scroll",()=>{ const t=$("topbar"), y=scrollY; if(y>120) t.classList.add("scrolled"); else if(y<20) t.classList.remove("scrolled"); }, {passive:true});
 
-const scopeOK = r => (state.product==="All"||r.product===state.product) && (state.team==="All"||r.team===state.team);
+const scopeOK = r => (state.product==="All"||r.product===state.product) && teamMatch(r.team);
 const inScope = r => r.date>=state.from && r.date<=state.to && scopeOK(r);
 
 /* ---------- shared aggregation ---------- */
@@ -3064,9 +3101,9 @@ function renderDemoAgents(){
   const canon = {}; CALLS.concat(DEMOS.filter(r=>r.team)).forEach(r=>{ canon[short(r.agent)] ||= r.agent; canon[shortLast(r.agent)] ||= r.agent; });
   const resolve = n => canon[short(n)] || canon[shortLast(n)] || n;
   const conn = {}; CALLS.forEach(r=>{ if(r.date>=f && r.date<=t) conn[r.agent]=(conn[r.agent]||0)+r.uc; });
-  const groups = [["Mobility", Object.keys(CONFIG.TEAMS).sort()], [OCP, [OC_TEAM]], ["Ergonomics", Object.keys(CONFIG.NONERGO_TEAMS||{})]]
+  const groups = [["Mobility", mobTeamsInRange()], [OCP, [OC_TEAM]], ["Ergonomics", Object.keys(CONFIG.NONERGO_TEAMS||{})]]
     .filter(([p])=>state.product==="All"||state.product===p)
-    .map(([p,tms])=>[p, tms.filter(tm=>state.team==="All"||state.team===tm)]).filter(([,tms])=>tms.length);
+    .map(([p,tms])=>[p, tms.filter(tm=>teamMatch(tm))]).filter(([,tms])=>tms.length);
   const head = `<thead><tr><th>Sales agent</th><th class="num">Days worked</th><th class="num">Requested</th><th class="num">Done</th><th class="num">Pending</th><th class="num">Done %</th><th class="num">Target</th><th class="num">Achieved</th><th class="num">Sales</th><th class="num">Connected calls</th></tr></thead>`;
   const line = (cls, label, st, days, tg, c) => `<tr class="${cls}"><td>${label}</td><td class="num">${days==null?"":fmt(days)}</td><td class="num">${fmt(st.n)}</td><td class="num"><b>${fmt(st.done)}</b></td><td class="num" title="${fmt(st.not)} not done · ${fmt(st.pend)} awaiting result">${fmt(st.n-st.done)}</td><td class="num">${pct(st.done, st.n)}</td><td class="num">${tg?fmt(tg):"–"}</td><td class="num">${achCell(st.done, tg)}</td><td class="num">${fmt(st.sale)}</td><td class="num">${c==null?"":fmt(c)}</td></tr>`;
   const sumOf = arr => arr.reduce((o,a)=>({rows:o.rows.concat(a.rows), days:o.days+a.days, tg:o.tg+a.tg, c:o.c+a.c}), {rows:[],days:0,tg:0,c:0});
@@ -3114,14 +3151,14 @@ function renderDemoAgents(){
 function demoPick(r, from, to, useAgent){
   if(r.date<from || r.date>to) return false;
   if(state.product!=="All" && r.product!==state.product) return false;
-  if(state.team!=="All" && r.team!==state.team) return false;
+  if(!teamMatch(r.team)) return false;
   if(useAgent && state.agent!=="All" && r.agent!==state.agent) return false;
   return true;
 }
 const daysIn = d => { const x=pd(d); return new Date(x.getFullYear(), x.getMonth()+1, 0).getDate(); };
 /** working days per agent (days with at least one call) → demo target = 5 × working days */
 function workDays(from, to){ const m = {}; CALLS.forEach(r=>{ if(r.date>=from && r.date<=to){ (m[r.agent] ||= new Set()).add(r.date); } }); const o={}; Object.keys(m).forEach(k=>o[k]=m[k].size); return o; }
-function rosterOf(team){ let r = (team===OC_TEAM ? CONFIG.OFFICE_CHAIRS : (CONFIG.NONERGO_TEAMS||{})[team] ? neRoster(team) : (CONFIG.TEAMS[team]||[])).filter(n=>!isExcluded(n));
+function rosterOf(team){ let r = (team===OC_TEAM ? CONFIG.OFFICE_CHAIRS : (CONFIG.NONERGO_TEAMS||{})[team] ? neRoster(team) : (CONFIG.TEAMS[team]||(CONFIG.TEAMS_NEW||{})[team]||[])).filter(n=>!isExcluded(n));
   if(typeof SCOPE!=="undefined" && SCOPE.agent){ const k=[short(SCOPE.agent), shortLast(SCOPE.agent)]; r = r.filter(n=>k.includes(short(n))||k.includes(shortLast(n))); }
   if(typeof SCOPE!=="undefined" && SCOPE.teams && SCOPE.teams.length && !SCOPE.teams.includes(team)) r = [];
   return r; }
@@ -3134,7 +3171,7 @@ function renderDemos(){
   const f=state.from, t=state.to, rows = DEMOS.filter(r=>demoPick(r,f,t,true)), S = dStats(rows);
   const pv = prevPeriod(), P = dStats(DEMOS.filter(r=>demoPick(r,pv.from,pv.to,true)));
   // targets: one agent, one team, or every team in scope
-  let teams = state.agent!=="All" ? [] : state.team!=="All" ? [state.team] : teamsForProduct();
+  let teams = state.agent!=="All" ? [] : state.team!=="All" ? (pocTeams(state.team)||[state.team]) : teamsForProduct();
   const WD = workDays(f, t), DT = CONFIG.DEMO_TARGET_PER_DAY;
   const tgAgent = a => (WD[a]||0) * DT, tgTeam = tm => Object.keys(WD).filter(a=>teamFor(a)===tm).reduce((x,a)=>x+tgAgent(a),0);
   let target = state.agent!=="All" ? tgAgent(state.agent) : teams.reduce((x,tm)=>x+tgTeam(tm),0);
@@ -3562,7 +3599,8 @@ function buildContext(q){
     return `${name}|${arr.filter(a=>a.dials).length}|${t.dials}|${t.uniq}|${t.conn}|${t.uniq?f1(t.conn/t.uniq):""}|${t.target?f1(t.conn/t.target):""}|${t.orders}|${Math.round(t.rev)}|${t.conn?f1(t.orders/t.conn):""}|${t.frt.length?hms(median(t.frt)):""}|${t.frt.length}`; };
   L.push("\nTOTALS (name|active agents|dials|dialed unique|connected unique|connect rate %|target achieved %|orders|revenue ₹|conversion %|median FRT|FRT leads):");
   L.push(grp("ALL", list)); L.push(grp("Mobility", list.filter(a=>a.product==="Mobility"))); L.push(grp(OCP+" (office chairs)", list.filter(a=>a.product===OCP)));
-  [...Object.keys(CONFIG.TEAMS), OC_TEAM].forEach(t=>L.push(grp("Team: "+t, list.filter(a=>a.team===t))));
+  [...mobTeamsInRange(), OC_TEAM].forEach(t=>L.push(grp("Team: "+t, list.filter(a=>a.team===t))));
+  Object.keys(CONFIG.POC||{}).forEach(k=>{ const ts=CONFIG.POC[k]; if(ts.some(t=>mobTeamsInRange().includes(t))) L.push(grp("POC: "+k+" ("+ts.join(", ")+")", list.filter(a=>ts.includes(a.team)))); });
   L.push("\nAGENTS (code|team|days worked|dials|dialed unique|connected unique|connect rate %|target achieved %|orders|revenue ₹|conversion %|median FRT|FRT leads|peak hour):");
   list.forEach(a=>L.push(`${codeOf[a.agent]}|${a.team}|${a.days.size}|${a.dials}|${a.uniq}|${a.conn}|${a.uniq?f1(a.rate):""}|${a.target?f1(a.ach):""}|${a.orders}|${Math.round(a.rev)}|${a.conn?f1(a.conv):""}|${a.frt.length?hms(a.frtMed):""}|${a.frt.length}|${a.peak>=0?SLOTS[a.peak]:""}`));
   const days = {}; calls.forEach(x=>{ const d=days[x.date] ||= {u:0,c:0,r:0,o:0,f:[]}; d.u+=x.u; d.c+=x.uc; }); sales.forEach(x=>{ const d=days[x.date] ||= {u:0,c:0,r:0,o:0,f:[]}; d.r+=x.amount; d.o++; }); frt.forEach(x=>{ const d=days[x.date] ||= {u:0,c:0,r:0,o:0,f:[]}; d.f.push(x.sec); });
@@ -3763,9 +3801,9 @@ function findAgents(q){
 }
 function findTeams(q){
   const out=[];
-  Object.keys(CONFIG.TEAMS).forEach(t=>{ const letter = (t.match(/Team\s+([A-Z])/)||[])[1], lead = (t.split("–")[1]||"").trim().toLowerCase();
+  [...Object.keys(CONFIG.TEAMS), ...Object.keys(CONFIG.TEAMS_NEW||{})].forEach(t=>{ const letter = (t.match(/Team\s+([A-Z])\b/)||[])[1], lead = ((t.split("–")[1]||"") || ((t.match(/^Team\s+(\w{3,})$/)||[])[1]||"")).trim().toLowerCase();
     if((letter && new RegExp("\\bteam\\s*"+letter.toLowerCase()+"\\b").test(q)) || (lead && new RegExp("\\b"+lead+"(?:'s)?\\s*team\\b|\\bteam\\s*"+lead+"\\b").test(q))) out.push(t); });
-  return out.sort((a,b)=>{ const pos=t=>{ const L=(t.match(/Team\s+([A-Z])/)||[])[1].toLowerCase(); const i=q.search(new RegExp("team\\s*"+L+"\\b")); return i<0?999:i; }; return pos(a)-pos(b); });
+  return out.sort((a,b)=>{ const pos=t=>{ const L=((t.match(/Team\s+([A-Z])\b/)||[])[1]||(t.split(/\s|–/).filter(Boolean).pop())).toLowerCase(); const i=q.search(new RegExp("\\b"+L+"\\b")); return i<0?999:i; }; return pos(a)-pos(b); });
 }
 function findProduct(q){ const oc=/office\s*chair|\bchairs?\b|\boc\b|ergo|furniture/.test(q), mob=/\bmobility\b/.test(q); return oc&&mob ? "both" : oc ? OCP : mob ? "Mobility" : null; }
 const METRICS = [
@@ -6393,5 +6431,60 @@ function patchUntagged(){
 { const _r39 = render; render = function(){ const out=_r39.apply(this, arguments); try{ patchUntagged(); }catch(e){ console.warn(e); } return out; }; }
 </script>
 <style id="v39">tr.untag td{color:var(--text-secondary)!important;font-style:italic} tr.untag td b{font-style:normal}</style>
+<script>
+/* =================== v40: Mobility POC level (Asma / Sania) — teams grouped under their POC with a subtotal row =================== */
+function pocPatch(tbl){
+  if(!tbl || !CONFIG.POC || tbl.querySelector("tr.poc-total")) return;
+  const body = tbl.tBodies[0] || tbl; const rows = [...body.querySelectorAll(":scope > tr")].filter(r=>!r.closest("thead"));
+  if(!rows.length) return;
+  const head = [...(tbl.tHead ? tbl.tHead.rows[tbl.tHead.rows.length-1] : tbl.rows[0]).children].map(c=>c.textContent.replace(/\s+/g," ").trim().toLowerCase());
+  const teamOf = r => { const t = (r.children[0]||{}).textContent||""; const txt=t.replace(/\s+/g," ").trim(); return MOB_NEW.find(n=>txt===n || txt.indexOf(n+" ")===0 || txt.indexOf(n+"·")===0) || null; };
+  const others = [...MOB_OLD, OC_TEAM, ...Object.keys(CONFIG.NONERGO_TEAMS||{})];
+  const otherTeam = r => { if(/agent-row/.test(r.className)) return false; const txt=((r.children[0]||{}).textContent||"").replace(/\s+/g," ").trim(); return others.some(n=>txt===n || txt.indexOf(n+" ")===0 || txt.indexOf(n+"·")===0); };
+  const isStop = r => (/prod-row|prod-total|\btotal\b|untag|poc-total/.test(r.className) && !/team-total/.test(r.className)) || otherTeam(r);
+  // cut the table into blocks: a team block starts at its team row and runs until the next team / stop row
+  const blocks = []; let cur = null;
+  rows.forEach(r=>{ const tm = /agent-row|team-total/.test(r.className) ? null : teamOf(r);
+    if(tm){ cur = {team:tm, rows:[r]}; blocks.push(cur); }
+    else if(cur && !isStop(r)) cur.rows.push(r);
+    else { cur = null; blocks.push({team:null, rows:[r]}); } });
+  const teamBlocks = blocks.filter(b=>b.team); if(!teamBlocks.length) return;
+  const sumRow = b => b.rows.find(r=>/team-total/.test(r.className)) || b.rows[0];
+  const N = t => { const m = String(t||"").replace(/[₹,\s]/g,"").match(/-?\d+(\.\d+)?/); return m ? +m[0] : 0; };
+  const idx = k => head.findIndex(h=>h===k);
+  const subtotal = (label, list) => {
+    const tr = document.createElement("tr"); tr.className = "poc-total";
+    const cells = head.map(()=>"");
+    const tot = {}; head.forEach((h,i)=>{ tot[i] = list.reduce((s,b)=>s+N(sumRow(b).children[i] && sumRow(b).children[i].textContent),0); });
+    const agents = list.reduce((s,b)=>{ const m=(b.rows[0].children[0].textContent||"").match(/(\d+)\s*agents?/); return s+(m?+m[1]:0); },0);
+    head.forEach((h,i)=>{
+      if(i===0){ cells[i] = `<b>${esc(label)}</b>${agents?` <span class="team-tag">· ${fmt(agents)} agents</span>`:""}`; return; }
+      if(/^rate$/.test(h)){ const c=idx("connected"), u=idx("unique called")>=0?idx("unique called"):idx("called"); cells[i] = (c>=0&&u>=0&&tot[u]) ? pct(tot[c],tot[u]) : "–"; return; }
+      if(/done %/.test(h)){ const d=idx("done"), q=idx("requested"); cells[i] = (d>=0&&q>=0&&tot[q]) ? pct(tot[d],tot[q]) : "–"; return; }
+      if(/^achieved$/.test(h)){ const d=idx("done"), g=idx("target"); cells[i] = (d>=0&&g>=0&&tot[g]) ? pct(tot[d],tot[g]) : "–"; return; }
+      if(/vs target|median|frt|best|peak|conv/.test(h)){ cells[i] = "–"; return; }
+      if(/demos done \/ req/.test(h)){ const a=list.reduce((s,b)=>{ const m=(sumRow(b).children[i].textContent||"").replace(/,/g,"").match(/(\d+)\s*\/\s*(\d+)/); return m?[s[0]+(+m[1]),s[1]+(+m[2])]:s; },[0,0]); cells[i] = `${fmt(a[0])} / ${fmt(a[1])}`; return; }
+      if(/revenue/.test(h)){ cells[i] = inr(tot[i]); return; }
+      cells[i] = fmt(tot[i]);
+    });
+    tr.innerHTML = cells.map((c,i)=>`<td class="${i?"num":""}">${c}</td>`).join("");
+    return tr;
+  };
+  // rebuild the order: each POC's teams in POC order + its subtotal, other blocks stay where they were
+  const first = blocks.indexOf(teamBlocks[0]), out = blocks.slice(0, first), restTeam = [];
+  Object.keys(CONFIG.POC).forEach(k=>{ const list = CONFIG.POC[k].map(t=>teamBlocks.find(b=>b.team===t)).filter(Boolean); if(!list.length) return;
+    list.forEach(b=>out.push(b)); if(list.length>1 || teamBlocks.length>list.length) out.push({team:null, rows:[subtotal(`POC: ${k} total`, list)]}); });
+  blocks.slice(first).forEach(b=>{ if(!b.team) restTeam.push(b); });
+  restTeam.forEach(b=>out.push(b));
+  out.forEach(b=>b.rows.forEach(r=>body.appendChild(r)));
+}
+function pocPatchAll(){
+  if(state.team!=="All" && !pocTeams(state.team)) return;
+  const id = {dash:"dbTeams", overview:"teamTable", demo:"dTeams", demoAgents:"daTable"}[state.view];
+  if(id) pocPatch($(id));
+}
+{ const _r40 = render; render = function(){ const out=_r40.apply(this, arguments); try{ pocPatchAll(); }catch(e){ console.warn(e); } return out; }; }
+</script>
+<style id="v40">tr.poc-total td{background:color-mix(in srgb,var(--sa,#ffc20e) 10%,transparent)!important;font-weight:700;border-top:1px solid var(--line-strong)!important}</style>
 </body>
 </html>
