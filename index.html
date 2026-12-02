@@ -2553,9 +2553,9 @@ const CONFIG = {
   TEAMS_NEW: {
     "Team Bipasha": ["Bipasha Saha","Vedika Awal","Pranjal Jadhao","Ananya Raj","Prerna Bhojwani"],
     "Team Kaif":    ["Kaif Mutwali","Vrushali Patole","Vansh Kumar","Prasad P"],
-    "Team Harshit": ["Harshit","Karina Panchal","Prajwal Mute","Aditya Phule","Seeya Arondekar"],
-    "Team Aditi":   ["Aditi","Ansh Chaudhary","Arvindkumar Pallar","Janhavi Patil","Sonali Chatap"],
-    "Team Ashish":  ["Ashish","Yash Kanake","Ashutosh Patil","Vimala Chaudhary","Nikhil Kherde"],
+    "Team Harshit": ["Harshit Sharma","Karina Panchal","Prajwal Mute","Aditya Phule","Seeya Arondekar"],
+    "Team Aditi":   ["Aditi Gautam","Ansh Chaudhary","Arvindkumar Pallar","Janhavi Patil","Sonali Chatap"],
+    "Team Ashish":  ["Ashish Shaikh","Yash Kanake","Ashutosh Patil","Vimala Chaudhary","Nikhil Kherde"],
     "Team Asif":    ["Asif Javed","Lajri P","Vivek S","Sanskar Sahu","Deepali Tondre"],
     "Team Rohit":   ["Rohit B","Aditya Nigam","Vanshri M","Shreyash Kasture"]
   },
@@ -2854,7 +2854,7 @@ async function load(kind="all"){
     await fetchMonths(list);
     ingest(); UPDATED = META.updated || "";
     dot.className = CALLS.length ? (CONFIG.DATA_URL ? "dot" : "dot demo") : "dot err";
-    st.textContent = (CONFIG.DATA_URL ? "Live" : "Demo") + (UPDATED ? ` · Refreshed at ${fmtUpdated(UPDATED)}` : "") + (AUTH.name ? ` · ${AUTH.name}` : "") + " · v40";
+    st.textContent = (CONFIG.DATA_URL ? "Live" : "Demo") + (UPDATED ? ` · Refreshed at ${fmtUpdated(UPDATED)}` : "") + (AUTH.name ? ` · ${AUTH.name}` : "") + " · v41";
     const msgs = [];
     const bf = META.backfill || {};
     if(bf.done===false) msgs.push(`Pulling history from LSQ (${bf.pct||0}% done) — ${bf.text||""}. Older dates appear once it finishes.${bf.error?" Last error: "+bf.error:""}`);
