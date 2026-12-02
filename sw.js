@@ -1,7 +1,7 @@
 /* Frido dashboard app — keeps the app shell available offline.
    The dashboard page is always fetched fresh first (so updates reach everyone);
    the saved copy is used only when there is no internet. Data calls to Apps Script are never cached. */
-const CACHE = "frido-app-v24";
+const CACHE = "frido-app-v25";
 const SHELL = ["./", "./index.html", "./manifest.json", "./pwa/icon-192.png", "./pwa/icon-512.png", "./pwa/icon-maskable-512.png", "./pwa/apple-touch-icon.png", "./pwa/intro.mp3", "./pwa/ambient.mp3"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
