@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frido · Revenue Operations</title>
+<style>
+:root{
+  color-scheme: light;
+  --page:#f9f9f9; --surface:#ffffff; --line:#e7e7e7; --line-strong:#c2c2c2;
+  --ink:#191919; --ink-2:#666666; --border:rgba(11,11,11,.10);
+  --blue:#257de0; --blue-ring:#9dc8f7; --aqua:#00b894; --violet:#6a4ce2;
+  --good:#0aac23; --good-text:#006c10; --warning:#fbb315; --serious:#f18a59; --critical:#dc3c3d;
+  --sidebar:#12151c; --sidebar-ink:#c6cad4; --sidebar-line:#232733; --sidebar-active:#1d2230;
+  --radius:14px; --shadow:0 1px 2px rgba(16,14,8,.04), 0 12px 28px -18px rgba(16,14,8,.18);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5}
+h1,h2,h3{font-weight:650;letter-spacing:-.01em;margin:0}
+button{font:inherit;cursor:pointer}
+svg{display:block}
+.hide{display:none!important}
+
+/* ---------- login ---------- */
+#login{position:fixed;inset:0;display:grid;place-items:center;background:
+  radial-gradient(900px 500px at 15% 10%, #1b2030 0%, #12151c 55%, #0c0e13 100%)}
+#login .card{width:360px;background:var(--surface);border-radius:18px;padding:32px;box-shadow:0 30px 60px -24px rgba(0,0,0,.35)}
+#login .lockup{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+#login .lockup .dot{width:9px;height:9px;border-radius:50%;background:var(--blue)}
+#login .lockup b{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+#login h1{font-size:21px;margin-bottom:5px}
+#login p{color:var(--ink-2);margin:0 0 20px;font-size:13px}
+#login label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin:0 0 5px}
+#login .field{margin-bottom:13px}
+#login input{width:100%;padding:10px 12px;border:1px solid var(--line-strong);border-radius:9px;font-size:14px;background:#fff}
+#login input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,125,224,.15)}
+#login button{width:100%;padding:11px;border:none;border-radius:9px;background:var(--ink);color:#fff;font-weight:650;margin-top:6px;transition:background .15s}
+#login button:hover{background:#000}
+#login button:disabled{opacity:.55}
+#loginErr{color:var(--critical);font-size:12.5px;min-height:16px;margin-top:10px}
+body.locked #shell{display:none}
+body:not(.locked) #login{display:none}
+
+/* ---------- shell ---------- */
+#shell{display:flex;min-height:100vh}
+.sidebar{width:232px;flex:none;background:var(--sidebar);color:var(--sidebar-ink);display:flex;flex-direction:column;padding:20px 14px}
+.sidebar .lockup{display:flex;align-items:center;gap:9px;padding:4px 8px 20px}
+.sidebar .lockup .dot{width:9px;height:9px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 4px rgba(37,125,224,.18)}
+.sidebar .lockup .t1{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#7d8495}
+.sidebar .lockup .t2{font-size:14.5px;font-weight:650;color:#fff;letter-spacing:-.01em}
+.sidebar nav{display:flex;flex-direction:column;gap:2px}
+.sidebar nav button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:none;background:transparent;color:var(--sidebar-ink);padding:10px 11px;border-radius:9px;font-size:13.5px;font-weight:500}
+.sidebar nav button svg{flex:none;opacity:.85}
+.sidebar nav button:hover{background:#181c27}
+.sidebar nav button[aria-selected=true]{background:var(--sidebar-active);color:#fff}
+.sidebar nav button[aria-selected=true] svg{opacity:1;color:var(--blue)}
+.sidebar .spacer{flex:1}
+.sidebar .foot{border-top:1px solid var(--sidebar-line);padding-top:14px;margin-top:8px}
+.sidebar .who{display:flex;align-items:center;gap:9px;padding:0 4px 10px}
+.sidebar .who .av{width:28px;height:28px;border-radius:50%;background:#232733;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:650;flex:none}
+.sidebar .who .name{font-size:13px;color:#fff;font-weight:600}
+.sidebar .who .role{font-size:11px;color:#7d8495}
+.sidebar .signout{width:100%;padding:8px;border:1px solid var(--sidebar-line);border-radius:8px;background:transparent;color:var(--sidebar-ink);font-size:12.5px}
+.sidebar .signout:hover{background:#181c27;color:#fff}
+
+.content{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:14px;padding:18px 28px;background:var(--surface);border-bottom:1px solid var(--line)}
+.topbar h2{font-size:19px}
+.topbar .status{font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+.topbar .status .dot{width:6px;height:6px;border-radius:50%;background:var(--good)}
+.topbar .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.btn{border:none;border-radius:9px;padding:8px 14px;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.btn.ghost{background:var(--page);border:1px solid var(--line-strong);color:var(--ink)}
+.btn.ghost:hover{background:#efefef}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.wa{background:#1fa855;color:#fff}
+.btn.wa:disabled{background:#e2e2e2;color:#999;cursor:not-allowed}
+.btn.outline{background:transparent;border:1px solid var(--line-strong);color:var(--ink-2)}
+
+main{padding:24px 28px 70px;max-width:1200px;width:100%;margin:0 auto}
+.view{display:none}
+.view.active{display:block}
+
+/* ---------- KPI tiles ---------- */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow)}
+.kpi .top{display:flex;justify-content:space-between;align-items:flex-start}
+.kpi .icon{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none}
+.kpi .lbl{font-size:12px;color:var(--ink-2);font-weight:600;margin:12px 0 4px}
+.kpi .val{font-size:27px;font-weight:650;letter-spacing:-.01em}
+.kpi .delta{font-size:12px;font-weight:600;margin-top:4px}
+.kpi .delta.up{color:var(--good-text)} .kpi .delta.down{color:var(--critical)} .kpi .delta.flat{color:var(--ink-2)}
+
+/* ---------- cards ---------- */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);margin-bottom:16px}
+.card .hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px}
+.card h3{font-size:14.5px}
+.card .sub{font-size:12.5px;color:var(--ink-2);margin:0 0 16px}
+
+/* ---------- ageing bars ---------- */
+.ageing-row{display:flex;align-items:center;gap:12px;padding:8px 0}
+.ageing-row .tag{flex:none;width:168px;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.ageing-row .tag .sw{width:9px;height:9px;border-radius:3px;flex:none}
+.ageing-row .track{flex:1;height:20px;background:var(--page);border-radius:5px;overflow:hidden}
+.ageing-row .fill{height:100%;border-radius:4px 0 0 4px}
+.ageing-row .amt{flex:none;width:150px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px;font-weight:650}
+.ageing-row .cnt{color:var(--ink-2);font-weight:500;font-size:12px}
+
+/* ---------- tables ---------- */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--ink-2);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover{background:var(--page)}
+.risk-high{color:var(--critical)} .risk-mid{color:var(--serious)}
+
+.toggle{display:inline-flex;background:var(--page);border:1px solid var(--line-strong);border-radius:9px;padding:3px;margin-bottom:16px;gap:2px}
+.toggle button{padding:7px 15px;border:none;background:transparent;border-radius:7px;font-weight:600;color:var(--ink-2);font-size:12.5px}
+.toggle button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+input.search{padding:9px 13px;border:1px solid var(--line-strong);border-radius:9px;width:260px;margin:0 0 16px 10px;font-size:13px;vertical-align:middle}
+
+/* ---------- reminder queue ---------- */
+.q-list{display:flex;flex-direction:column;gap:10px}
+.q-item{border:1px solid var(--border);border-radius:12px;padding:15px 17px}
+.q-item .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:9px}
+.tag-pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.03em;padding:4px 9px;border-radius:999px}
+.tag-pill.delivery{background:#e8f0fc;color:#1757ac}
+.tag-pill.reminder{background:#fef3dc;color:#8a5a06}
+.tag-pill.overdue{background:#fbe6e6;color:var(--critical)}
+.tag-pill .dot{width:6px;height:6px;border-radius:50%}
+.tag-pill.delivery .dot{background:var(--blue)} .tag-pill.reminder .dot{background:var(--warning)} .tag-pill.overdue .dot{background:var(--critical)}
+.q-item textarea{width:100%;min-height:58px;border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:13px;font-family:inherit;margin:9px 0;resize:vertical;color:var(--ink)}
+.q-item textarea:focus{outline:none;border-color:var(--blue)}
+.q-item .meta{font-size:12.5px;color:var(--ink-2)}
+.q-item .acts{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.btn.sent{background:var(--page);color:var(--ink-2);border:1px solid var(--line-strong)}
+.empty{color:var(--ink-2);font-size:13.5px;padding:28px 0;text-align:center}
+
+/* ---------- charts ---------- */
+.chart-wrap{overflow-x:auto}
+.legend{display:flex;gap:18px;margin-bottom:10px;font-size:12.5px;color:var(--ink-2)}
+.legend .it{display:flex;align-items:center;gap:6px}
+.legend .sw{width:10px;height:10px;border-radius:3px}
+.tooltip{position:fixed;pointer-events:none;background:#191919;color:#fff;font-size:12px;padding:7px 10px;border-radius:8px;z-index:80;opacity:0;transition:opacity .1s;white-space:nowrap}
+.tooltip.show{opacity:1}
+
+/* ---------- placeholder ---------- */
+.soon{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:70px 20px;color:var(--ink-2);text-align:center}
+.soon .mark{width:54px;height:54px;border-radius:50%;background:var(--page);border:1px solid var(--border);display:grid;place-items:center;margin-bottom:16px}
+
+.toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:#fff;padding:12px 16px;border-radius:9px;font-size:13px;box-shadow:var(--shadow);z-index:90;opacity:0;transform:translateY(8px);transition:all .2s}
+.toast.show{opacity:1;transform:none}
+</style>
+</head>
+<body class="locked">
+
+<div id="login">
+  <form class="card" id="loginForm">
+    <div class="lockup"><span class="dot"></span><b>Frido</b></div>
+    <h1>Revenue Operations</h1>
+    <p>Sign in to view receivables, outstanding balances and the reminder console.</p>
+    <div class="field"><label>Username</label><input id="lu" type="text" autocomplete="username" required></div>
+    <div class="field"><label>Password</label><input id="lp" type="password" autocomplete="current-password" required></div>
+    <button id="loginBtn" type="submit">Sign in</button>
+    <div id="loginErr"></div>
+  </form>
+</div>
+
+<div id="shell">
+  <aside class="sidebar">
+    <div class="lockup"><span class="dot"></span><div><div class="t1">Frido</div><div class="t2">Revenue Ops</div></div></div>
+    <nav id="navTabs">
+      <button data-v="overview" aria-selected="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>
+        Receivables &amp; Ageing</button>
+      <button data-v="parties" aria-selected="false">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg>
+        Agent &amp; Dealer</button>
+      <button data-v="reminders" aria-selected="false">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11.5a8.5 8.5 0 1 1 3.3 6.7L3 19l.9-3.2A8.4 8.4 0 0 1 3 11.5Z"/></svg>
+        WhatsApp Reminders</button>
+      <button data-v="dso" aria-selected="false">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg>
+        Collections &amp; DSO</button>
+      <button data-v="revops" aria-selected="false">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12h8M12 8v8"/></svg>
+        Revenue Ops</button>
+    </nav>
+    <div class="spacer"></div>
+    <div class="foot">
+      <div class="who"><div class="av" id="avatar">–</div><div><div class="name" id="whoName">–</div><div class="role" id="whoRole">–</div></div></div>
+      <button class="signout" id="logoutBtn">Sign out</button>
+    </div>
+  </aside>
+
+  <div class="content">
+    <div class="topbar">
+      <h2 id="pageTitle">Receivables &amp; Ageing</h2>
+      <div class="status"><span class="dot" id="statusDot"></span><span id="statusLine">Connecting…</span></div>
+      <div class="right"><button class="btn ghost" id="refreshBtn">Refresh</button></div>
+    </div>
+
+    <main>
+      <!-- ===== Overview & Ageing ===== -->
+      <section class="view active" id="view-overview">
+        <div class="kpi-row">
+          <div class="kpi">
+            <div class="top"><div class="icon" style="background:#e8f0fc;color:#1757ac"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16M4 19V7l4-4 4 4 4-4 4 4v12"/></svg></div></div>
+            <div class="lbl">Total invoiced</div><div class="val" id="kTotal">–</div><div class="delta" id="dTotal"></div>
+          </div>
+          <div class="kpi">
+            <div class="top"><div class="icon" style="background:#e3f7ec;color:#0aac23"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg></div></div>
+            <div class="lbl">Amount received</div><div class="val" id="kReceived">–</div><div class="delta" id="dReceived"></div>
+          </div>
+          <div class="kpi">
+            <div class="top"><div class="icon" style="background:#fbe6e6;color:#dc3c3d"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/></svg></div></div>
+            <div class="lbl">Total outstanding</div><div class="val" id="kOutstanding">–</div><div class="delta" id="dOutstanding"></div>
+          </div>
+          <div class="kpi">
+            <div class="top"><div class="icon" style="background:#fef3dc;color:#8a5a06"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 8-9"/></svg></div></div>
+            <div class="lbl">Collection rate</div><div class="val" id="kRate">–</div><div class="delta" id="dRate"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="hd"><h3>Outstanding by ageing category</h3></div>
+          <p class="sub">Where today's ₹ outstanding sits across the credit-to-collections lifecycle.</p>
+          <div id="ageingBars"></div>
+        </div>
+      </section>
+
+      <!-- ===== Agent / Dealer ===== -->
+      <section class="view" id="view-parties">
+        <div class="card">
+          <div class="hd"><h3>Outstanding by agent or dealer</h3></div>
+          <p class="sub">Click a column header to see totals; search narrows by name.</p>
+          <span class="toggle" id="partyToggle">
+            <button data-p="agent" aria-selected="true">Agent-wise</button>
+            <button data-p="dealer" aria-selected="false">Dealer-wise</button>
+          </span>
+          <input class="search" id="partySearch" placeholder="Search by name…">
+          <div style="overflow-x:auto"><table id="partyTable"><thead></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- ===== WhatsApp reminders ===== -->
+      <section class="view" id="view-reminders">
+        <div class="card">
+          <div class="hd"><h3>Today's reminder queue</h3></div>
+          <p class="sub">Every message is pre-filled and editable. Nothing sends until you personally tap Send inside WhatsApp — these are plain <code>wa.me</code> links, not an automated send.</p>
+          <div class="q-list" id="qList"></div>
+        </div>
+      </section>
+
+      <!-- ===== Collections & DSO ===== -->
+      <section class="view" id="view-dso">
+        <div class="card">
+          <div class="hd"><h3>Monthly sales vs. outstanding</h3></div>
+          <p class="sub">Each month's invoiced value against what remains uncollected from it.</p>
+          <div class="legend">
+            <span class="it"><span class="sw" style="background:var(--blue)"></span>Sales</span>
+            <span class="it"><span class="sw" style="background:var(--critical)"></span>Outstanding</span>
+          </div>
+          <div class="chart-wrap"><svg id="barChart" width="100%" height="260"></svg></div>
+        </div>
+        <div class="card">
+          <div class="hd"><h3>Days Sales Outstanding (DSO)</h3></div>
+          <p class="sub">Average days it takes to collect payment after a sale, by month.</p>
+          <div class="chart-wrap"><svg id="lineChart" width="100%" height="220"></svg></div>
+        </div>
+      </section>
+
+      <!-- ===== Revenue Ops placeholder ===== -->
+      <section class="view" id="view-revops">
+        <div class="card soon">
+          <div class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12h8M12 8v8"/></svg></div>
+          <h3>Net / Gross Revenue Ops — coming soon</h3>
+          <p style="max-width:420px">This section will hold the broader net vs. gross revenue breakdown and other RevOps metrics, built out once the receivables and reminder workflow above are in daily use.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const CONFIG = {
+  // Paste the Apps Script Web App URL here after deploying Code.gs
+  DATA_URL: "https://script.google.com/macros/s/AKfycbzzLtPndMP36gZpQH9APTvwlCVt9ekkZXonu_R81Ngy3ZG4YPv8ZPI2NbvXBFHa6Gf/exec"
+};
+
+const $ = id => document.getElementById(id);
+const inr = n => "₹" + Math.round(n||0).toLocaleString("en-IN");
+const inrShort = n => { n=Math.round(n||0); const a=Math.abs(n); if(a>=1e7) return "₹"+(n/1e7).toFixed(1)+"Cr"; if(a>=1e5) return "₹"+(n/1e5).toFixed(1)+"L"; if(a>=1e3) return "₹"+(n/1e3).toFixed(0)+"K"; return "₹"+n; };
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const initials = n => String(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase();
+
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+
+let AUTH = store.get("revops_auth") || { token:"", name:"", role:"" };
+let DATA = null;
+let partyMode = "agent";
+
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"), 2600); }
+
+async function api(body){
+  const res = await fetch(CONFIG.DATA_URL, { method:"POST", body: JSON.stringify(body) });
+  if(!res.ok) throw new Error("Server returned " + res.status);
+  return res.json();
+}
+
+function showLogin(msg){ document.body.classList.add("locked"); $("loginErr").textContent = msg || ""; }
+function hideLogin(){ document.body.classList.remove("locked"); }
+
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = $("loginBtn"); btn.disabled = true; btn.textContent = "Signing in…"; $("loginErr").textContent = "";
+  try{
+    const r = await api({ action:"login", u:$("lu").value, p:$("lp").value });
+    if(!r.ok){ $("loginErr").textContent = r.error || "Could not sign in."; }
+    else {
+      AUTH = { token:r.token, name:r.name, role:r.role, exp:r.exp };
+      store.set("revops_auth", AUTH);
+      $("lp").value = ""; hideLogin(); afterLogin();
+    }
+  }catch(err){ $("loginErr").textContent = "Could not reach the server. Check the Apps Script URL in this page's CONFIG."; }
+  btn.disabled = false; btn.textContent = "Sign in";
+});
+
+$("logoutBtn").addEventListener("click", () => {
+  AUTH = { token:"", name:"", role:"" }; store.del("revops_auth");
+  showLogin("You have signed out.");
+});
+
+function afterLogin(){
+  $("whoName").textContent = AUTH.name || "–";
+  $("whoRole").textContent = AUTH.role || "";
+  $("avatar").textContent = initials(AUTH.name);
+  load();
+}
+if(AUTH.token && AUTH.exp && Date.now() < AUTH.exp){ hideLogin(); afterLogin(); } else { showLogin(); }
+
+/* ---------- nav ---------- */
+const PAGE_TITLE = { overview:"Receivables &amp; Ageing", parties:"Agent &amp; Dealer Outstanding", reminders:"WhatsApp Reminders", dso:"Collections &amp; DSO", revops:"Revenue Ops" };
+$("navTabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-v]"); if(!b) return;
+  document.querySelectorAll("#navTabs button").forEach(x=>x.setAttribute("aria-selected", x===b));
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  $("view-"+b.dataset.v).classList.add("active");
+  $("pageTitle").innerHTML = PAGE_TITLE[b.dataset.v];
+});
+$("refreshBtn").addEventListener("click", load);
+
+/* ---------- load ---------- */
+async function load(){
+  $("statusLine").textContent = "Loading…"; $("statusDot").style.background = "var(--line-strong)";
+  try{
+    const r = await api({ action:"data", token: AUTH.token });
+    if(!r.ok){ showLogin(r.error||"Session expired. Please sign in again."); return; }
+    DATA = r;
+    $("statusDot").style.background = "var(--good)";
+    $("statusLine").textContent = "Live · updated " + new Date(r.generatedAt).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
+    renderOverview(); renderParties(); renderReminders(); renderCharts();
+  }catch(err){
+    $("statusDot").style.background = "var(--critical)";
+    $("statusLine").textContent = "Could not load data.";
+    toast("Could not reach the server.");
+  }
+}
+
+/* ---------- overview ---------- */
+function deltaEl(id, curr, prev, goodIsUp){
+  const el = $(id);
+  if(prev==null || !isFinite(prev) || prev===0){ el.textContent=""; return; }
+  const pct = Math.round((curr-prev)/Math.abs(prev)*100);
+  const up = pct>0; const dir = up?"up":pct<0?"down":"flat";
+  const cls = (up===goodIsUp) ? "up" : (pct===0?"flat":"down");
+  el.className = "delta " + cls;
+  el.textContent = (pct>0?"+":"") + pct + "% vs last month";
+}
+function renderOverview(){
+  const s = DATA.summary;
+  $("kTotal").textContent = inr(s.totalInvoice);
+  $("kReceived").textContent = inr(s.totalReceived);
+  $("kOutstanding").textContent = inr(s.totalOutstanding);
+  const rate = s.totalInvoice ? Math.round(s.totalReceived/s.totalInvoice*100) : 0;
+  $("kRate").textContent = rate + "%";
+
+  const trend = DATA.dsoTrend||[];
+  if(trend.length>=2){
+    const a=trend[trend.length-2], b=trend[trend.length-1];
+    deltaEl("dTotal", b.sales, a.sales, true);
+    deltaEl("dReceived", b.received, a.received, true);
+    deltaEl("dOutstanding", b.outstanding, a.outstanding, false);
+    const r1 = a.sales? a.received/a.sales*100:0, r2 = b.sales? b.received/b.sales*100:0;
+    deltaEl("dRate", r2, r1, true);
+  }
+
+  const order = ["Paid","Within Credit Period","Current","Overdue 1-30 Days","Overdue 31-45 Days","Overdue 46-60 Days","Overdue 61-90 Days","Overdue 91-180 Days","Overdue 180-365 Days","Above 365 Days"];
+  const colorFor = cat => cat==="Paid" ? "var(--good)" : cat==="Within Credit Period" ? "var(--blue)" : cat==="Current" ? "var(--blue-ring)" :
+    /1-30/.test(cat) ? "var(--warning)" : /31-45|46-60/.test(cat) ? "var(--serious)" : "var(--critical)";
+  const rows = (DATA.ageing||[]).slice().sort((a,b)=> order.indexOf(a.category) - order.indexOf(b.category));
+  const max = Math.max(1, ...rows.map(r=>r.amount));
+  $("ageingBars").innerHTML = rows.map(r => `
+    <div class="ageing-row">
+      <div class="tag"><span class="sw" style="background:${colorFor(r.category)}"></span>${esc(r.category)}</div>
+      <div class="track"><div class="fill" style="width:${Math.max(2,Math.round(r.amount/max*100))}%;background:${colorFor(r.category)}"></div></div>
+      <div class="amt">${inr(r.amount)} <span class="cnt">(${r.count})</span></div>
+    </div>`).join("") || `<div class="empty">No data.</div>`;
+}
+
+/* ---------- agent / dealer ---------- */
+function renderParties(){
+  const list = (partyMode==="agent" ? DATA.agentWise : DATA.dealerWise).slice();
+  const q = ($("partySearch").value||"").toLowerCase();
+  const filtered = q ? list.filter(x => (x.agent||x.dealer||"").toLowerCase().includes(q)) : list;
+  const head = partyMode==="agent"
+    ? `<tr><th>Agent</th><th class="num">Orders</th><th class="num">Invoiced</th><th class="num">Received</th><th class="num">Outstanding</th><th class="num">Overdue</th></tr>`
+    : `<tr><th>Dealer</th><th>Phone</th><th class="num">Orders</th><th class="num">Invoiced</th><th class="num">Received</th><th class="num">Outstanding</th><th class="num">Overdue</th></tr>`;
+  $("partyTable").querySelector("thead").innerHTML = head;
+  $("partyTable").querySelector("tbody").innerHTML = filtered.map(x => {
+    const riskCls = x.overdueAmount > 0.5*x.outstanding && x.outstanding>0 ? "risk-high" : x.overdueAmount>0 ? "risk-mid" : "";
+    return partyMode==="agent"
+    ? `<tr><td>${esc(x.agent)}</td><td class="num">${x.orders}</td><td class="num">${inr(x.totalInvoice)}</td><td class="num">${inr(x.received)}</td><td class="num"><b>${inr(x.outstanding)}</b></td><td class="num ${riskCls}">${inr(x.overdueAmount)}</td></tr>`
+    : `<tr><td>${esc(x.dealer)}</td><td>${esc(x.phone)||"–"}</td><td class="num">${x.orders}</td><td class="num">${inr(x.totalInvoice)}</td><td class="num">${inr(x.received)}</td><td class="num"><b>${inr(x.outstanding)}</b></td><td class="num ${riskCls}">${inr(x.overdueAmount)}</td></tr>`;
+  }).join("") || `<tr><td class="empty" colspan="7">No matches.</td></tr>`;
+}
+$("partyToggle").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-p]"); if(!b) return;
+  partyMode = b.dataset.p;
+  document.querySelectorAll("#partyToggle button").forEach(x=>x.setAttribute("aria-selected", x===b));
+  renderParties();
+});
+$("partySearch").addEventListener("input", renderParties);
+
+/* ---------- reminders ---------- */
+const TAG_LABEL = { delivery:"Delivery notice", reminder:"Due soon", overdue:"Overdue" };
+function renderReminders(){
+  const q = DATA.reminderQueue||[];
+  if(!q.length){ $("qList").innerHTML = `<div class="empty">Nothing due today.</div>`; return; }
+  const isAdmin = AUTH.role === "Admin";
+  $("qList").innerHTML = q.map((it,i) => `
+    <div class="q-item" data-i="${i}">
+      <div class="top">
+        <div><span class="tag-pill ${it.type}"><span class="dot"></span>${TAG_LABEL[it.type]}</span> &nbsp;<b>${esc(it.invoice)}</b></div>
+        <div class="meta">Due ${esc(it.dueDateStr)}${it.ageing>0?` · ${it.ageing}d overdue`:""}</div>
+      </div>
+      <div class="meta">Dealer: <b>${esc(it.dealer)}</b> · Agent: <b>${esc(it.agent)}</b> · Amount: <b>${inr(it.amount)}</b></div>
+      <textarea data-role="msg">${esc(it.message)}</textarea>
+      <div class="acts">
+        <button class="btn wa" data-act="dealer" ${it.hasDealerPhone && isAdmin ? "" : "disabled"}>Send to dealer${it.hasDealerPhone?"":" (no phone)"}</button>
+        <button class="btn wa" data-act="agent" ${it.hasAgentPhone && isAdmin ? "" : "disabled"}>Send to agent${it.hasAgentPhone?"":" (no phone)"}</button>
+        ${isAdmin ? `<button class="btn sent" data-act="mark">Mark as sent</button>` : ""}
+      </div>
+    </div>`).join("");
+}
+$("qList").addEventListener("click", async e => {
+  const btn = e.target.closest("button[data-act]"); if(!btn) return;
+  const card = e.target.closest(".q-item"); const i = +card.dataset.i; const it = DATA.reminderQueue[i];
+  const msg = card.querySelector("textarea").value;
+  if(btn.dataset.act === "dealer" || btn.dataset.act === "agent"){
+    const phoneLink = btn.dataset.act==="dealer" ? it.dealerLink : it.agentLink;
+    const base = phoneLink.split("?text=")[0];
+    window.open(base + "?text=" + encodeURIComponent(msg), "_blank");
+  } else if(btn.dataset.act === "mark"){
+    btn.disabled = true; btn.textContent = "Marking…";
+    try{
+      const r = await api({ action:"markSent", token:AUTH.token, sheetRow:it.sheetRow, markColumn:it.markColumn });
+      if(r.ok){ card.remove(); toast("Marked as sent."); } else { toast(r.error||"Could not update."); btn.disabled=false; btn.textContent="Mark as sent"; }
+    }catch(err){ toast("Could not reach the server."); btn.disabled=false; btn.textContent="Mark as sent"; }
+  }
+});
+
+/* ---------- charts (inline SVG, per dataviz spec) ---------- */
+const tip = $("tooltip");
+function showTip(evt, html){ tip.innerHTML = html; tip.classList.add("show"); moveTip(evt); }
+function moveTip(evt){ tip.style.left = (evt.clientX+14)+"px"; tip.style.top = (evt.clientY+14)+"px"; }
+function hideTip(){ tip.classList.remove("show"); }
+const SVGNS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs){ const e=document.createElementNS(SVGNS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); return e; }
+
+function renderCharts(){
+  renderBarChart();
+  renderLineChart();
+}
+
+function renderBarChart(){
+  const svg = $("barChart"); svg.innerHTML = "";
+  const rows = DATA.dsoTrend||[];
+  if(!rows.length){ svg.appendChild(svgEl("text",{x:20,y:30,fill:"var(--ink-2)"})).textContent="No data."; return; }
+  const W = Math.max(560, svg.clientWidth||700), H=260, padL=56, padB=30, padT=10, padR=10;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const plotW = W-padL-padR, plotH = H-padT-padB;
+  const max = Math.max(1, ...rows.map(r=>Math.max(r.sales,r.outstanding)));
+  const niceMax = Math.ceil(max/4/100000)*100000*4 || max;
+  const yFor = v => padT + plotH - (v/niceMax)*plotH;
+  // gridlines + y ticks
+  for(let i=0;i<=4;i++){
+    const v = niceMax/4*i, y = yFor(v);
+    svg.appendChild(svgEl("line",{x1:padL,x2:W-padR,y1:y,y2:y,stroke:"var(--line)","stroke-width":1}));
+    const t = svgEl("text",{x:padL-8,y:y+4,fill:"var(--ink-2)","font-size":11,"text-anchor":"end"}); t.textContent = inrShort(v); svg.appendChild(t);
+  }
+  const groupW = plotW/rows.length;
+  const barW = Math.min(24, groupW*0.28);
+  rows.forEach((r,i)=>{
+    const cx = padL + groupW*i + groupW/2;
+    [["sales","var(--blue)"],["outstanding","var(--critical)"]].forEach(([key,color],j)=>{
+      const v = r[key]; const y = yFor(v); const x = cx - barW - 3 + j*(barW+6);
+      const bar = svgEl("rect",{x, y, width:barW, height:Math.max(0,padT+plotH-y), rx:4, fill:color});
+      bar.addEventListener("mousemove", ev=>{ showTip(ev, `<b>${esc(r.month)}</b><br>${key==="sales"?"Sales":"Outstanding"}: ${inr(v)}`); });
+      bar.addEventListener("mouseleave", hideTip);
+      svg.appendChild(bar);
+    });
+    const lbl = svgEl("text",{x:cx,y:H-10,fill:"var(--ink-2)","font-size":11,"text-anchor":"middle"}); lbl.textContent = r.month; svg.appendChild(lbl);
+  });
+  svg.appendChild(svgEl("line",{x1:padL,x2:W-padR,y1:padT+plotH,y2:padT+plotH,stroke:"var(--line-strong)","stroke-width":1}));
+}
+
+function renderLineChart(){
+  const svg = $("lineChart"); svg.innerHTML = "";
+  const rows = DATA.dsoTrend||[];
+  if(!rows.length){ svg.appendChild(svgEl("text",{x:20,y:30,fill:"var(--ink-2)"})).textContent="No data."; return; }
+  const W = Math.max(560, svg.clientWidth||700), H=220, padL=42, padB=30, padT=16, padR=50;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const plotW = W-padL-padR, plotH = H-padT-padB;
+  const max = Math.max(5, ...rows.map(r=>r.dso));
+  const niceMax = Math.ceil(max/10)*10;
+  const yFor = v => padT + plotH - (v/niceMax)*plotH;
+  const xFor = i => padL + (rows.length>1 ? plotW*i/(rows.length-1) : plotW/2);
+  for(let i=0;i<=3;i++){
+    const v = niceMax/3*i, y=yFor(v);
+    svg.appendChild(svgEl("line",{x1:padL,x2:W-padR,y1:y,y2:y,stroke:"var(--line)","stroke-width":1}));
+    const t=svgEl("text",{x:padL-8,y:y+4,fill:"var(--ink-2)","font-size":11,"text-anchor":"end"}); t.textContent=Math.round(v); svg.appendChild(t);
+  }
+  const pts = rows.map((r,i)=>[xFor(i), yFor(r.dso)]);
+  const path = "M" + pts.map(p=>p.join(",")).join(" L ");
+  svg.appendChild(svgEl("path",{d:path, fill:"none", stroke:"var(--aqua)","stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"}));
+  rows.forEach((r,i)=>{
+    const [x,y] = pts[i];
+    const ring = svgEl("circle",{cx:x,cy:y,r:6,fill:"#fff"}); svg.appendChild(ring);
+    const dot = svgEl("circle",{cx:x,cy:y,r:4,fill:"var(--aqua)"});
+    dot.addEventListener("mousemove", ev=>showTip(ev, `<b>${esc(r.month)}</b><br>DSO: ${r.dso} days`));
+    dot.addEventListener("mouseleave", hideTip);
+    svg.appendChild(dot);
+    const lbl = svgEl("text",{x,y:H-10,fill:"var(--ink-2)","font-size":11,"text-anchor":"middle"}); lbl.textContent=r.month; svg.appendChild(lbl);
+    if(i===rows.length-1){
+      const endLbl = svgEl("text",{x:x+8,y:y+4,fill:"var(--ink)","font-size":12,"font-weight":650}); endLbl.textContent=r.dso+"d"; svg.appendChild(endLbl);
+    }
+  });
+  svg.addEventListener("mousemove", moveTip);
+}
+window.addEventListener("resize", ()=>{ if(DATA) renderCharts(); });
+</script>
+</body>
+</html>
