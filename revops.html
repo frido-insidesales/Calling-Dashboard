@@ -16,11 +16,21 @@
   --radius:12px; --shadow:0 1px 2px rgba(16,14,8,.05), 0 14px 32px -20px rgba(16,14,8,.22);
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--page);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13.5px;line-height:1.5}
+html,body{margin:0;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13.5px;line-height:1.5}
+body{
+  background:
+    radial-gradient(1100px 480px at 108% -8%, rgba(255,209,1,.14) 0%, transparent 60%),
+    radial-gradient(900px 480px at -8% 112%, rgba(37,125,224,.08) 0%, transparent 60%),
+    var(--page);
+  background-attachment:fixed;
+}
 h1,h2,h3{font-weight:650;letter-spacing:-.01em;margin:0}
 button{font:inherit;cursor:pointer}
 svg{display:block}
 code{background:var(--page);padding:1px 5px;border-radius:4px;font-size:12px}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes rowFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
 
 /* ---------- login ---------- */
 #login{position:fixed;inset:0;display:grid;place-items:center;background:
@@ -65,7 +75,7 @@ body:not(.locked) #login{display:none}
 .sidebar .signout:hover{background:#16171b;color:#fff}
 
 .content{flex:1;min-width:0;display:flex;flex-direction:column}
-.topbar{display:flex;align-items:center;gap:14px;padding:15px 26px;background:var(--surface);border-bottom:1px solid var(--line)}
+.topbar{display:flex;align-items:center;gap:14px;padding:15px 26px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
 .topbar h2{font-size:17.5px}
 .status{font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:6px}
 .status .dot{width:7px;height:7px;border-radius:50%;background:var(--good)}
@@ -73,24 +83,31 @@ body:not(.locked) #login{display:none}
 .status .dot.live::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--good);animation:pulse 2s infinite}
 @keyframes pulse{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.9)}}
 .topbar .right{margin-left:auto;display:flex;align-items:center;gap:8px}
-.btn{border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:650;display:inline-flex;align-items:center;gap:6px}
+.btn{border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:650;display:inline-flex;align-items:center;gap:6px;transition:transform .12s ease,box-shadow .15s ease,filter .15s ease}
+.btn:active:not(:disabled){transform:scale(.95)}
 .btn.ghost{background:var(--page);border:1px solid var(--line-strong);color:var(--ink)}
-.btn.ghost:hover{background:#ececec}
-.btn.gold{background:var(--frido);color:var(--frido-ink)}
-.btn.gold:hover{filter:brightness(0.95)}
+.btn.ghost:hover{background:#ececec;transform:translateY(-1px)}
+.btn.gold{background-image:linear-gradient(135deg,#ffe066,var(--frido) 55%,#ffb300);color:var(--frido-ink);box-shadow:0 2px 8px rgba(255,180,0,.35)}
+.btn.gold:hover{filter:brightness(1.04);box-shadow:0 5px 16px rgba(255,180,0,.5);transform:translateY(-1px)}
 .btn.dark{background:var(--ink);color:#fff}
+.btn.dark:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(0,0,0,.25)}
 .btn.wa{background:#1fa855;color:#fff}
+.btn.wa:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-1px)}
 .btn.wa:disabled{background:#e2e2e2;color:#999;cursor:not-allowed}
 .btn.outline{background:transparent;border:1px solid var(--line-strong);color:var(--ink-2)}
+.btn.mini{padding:5px 10px;font-size:11px;border-radius:6px}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 
-main{padding:22px 26px 70px;max-width:1240px;width:100%;margin:0 auto}
+main{padding:22px 26px 70px;max-width:1280px;width:100%;margin:0 auto}
 .view{display:none}
-.view.active{display:block}
+.view.active{display:block;animation:viewIn .32s cubic-bezier(.22,1,.36,1)}
 
 /* ---------- KPI tiles ---------- */
 .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:15px 17px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:15px 17px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease;animation:popIn .4s ease both}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 6px 14px rgba(16,14,8,.08),0 24px 44px -20px rgba(16,14,8,.3)}
+.kpi::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--frido),transparent);opacity:0;transition:opacity .18s ease}
+.kpi:hover::before{opacity:1}
 .kpi .top{display:flex;justify-content:space-between;align-items:flex-start}
 .kpi .icon{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none}
 .kpi .spark{width:76px;height:26px}
@@ -110,22 +127,30 @@ main{padding:22px 26px 70px;max-width:1240px;width:100%;margin:0 auto}
 .ageing-row .tag{flex:none;width:168px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--ink)}
 .ageing-row .tag .sw{width:9px;height:9px;border-radius:3px;flex:none}
 .ageing-row .track{flex:1;height:18px;background:var(--page);border-radius:5px;overflow:hidden}
-.ageing-row .fill{height:100%;border-radius:4px 0 0 4px}
+.ageing-row .fill{height:100%;border-radius:4px 0 0 4px;width:0;transition:width .8s cubic-bezier(.22,1,.36,1)}
 .ageing-row .amt{flex:none;width:150px;text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:650}
 .ageing-row .cnt{color:var(--ink-2);font-weight:500;font-size:11.5px}
 
 /* ---------- tables ---------- */
 table{width:100%;border-collapse:collapse;font-size:12.5px}
-th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line)}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:var(--ink-2);font-weight:650;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{transition:background .12s ease;animation:rowFade .4s ease both}
 tbody tr:hover{background:var(--page)}
-.risk-high{color:var(--critical)} .risk-mid{color:var(--serious)}
+.risk-high{color:var(--critical);font-weight:700} .risk-mid{color:var(--serious)}
+.status-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:650}
 
 .toggle{display:inline-flex;background:var(--page);border:1px solid var(--line-strong);border-radius:8px;padding:3px;margin-bottom:14px;gap:2px}
-.toggle button{padding:6px 14px;border:none;background:transparent;border-radius:6px;font-weight:650;color:var(--ink-2);font-size:12px}
+.toggle button{padding:6px 14px;border:none;background:transparent;border-radius:6px;font-weight:650;color:var(--ink-2);font-size:12px;transition:background .15s ease,color .15s ease}
 .toggle button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-input.search{padding:8px 12px;border:1px solid var(--line-strong);border-radius:8px;width:250px;margin:0 0 14px 10px;font-size:12.5px;vertical-align:middle}
+input.search{padding:8px 12px;border:1px solid var(--line-strong);border-radius:8px;width:230px;margin:0 0 14px 10px;font-size:12.5px;vertical-align:middle}
+input.search:focus,select.filter:focus,input.date-f:focus{outline:none;border-color:var(--frido);box-shadow:0 0 0 3px rgba(255,209,1,.2)}
+select.filter{padding:8px 11px;border:1px solid var(--line-strong);border-radius:8px;font-size:12.5px;background:#fff;vertical-align:middle;margin:0 0 14px 10px}
+input.date-f{padding:7px 10px;border:1px solid var(--line-strong);border-radius:8px;font-size:12.5px;vertical-align:middle;margin:0 0 14px 6px}
+.filter-bar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);margin:0 -20px 10px;padding:18px 20px 0;border-bottom:1px solid var(--line)}
+.filter-bar .fb-label{font-size:11px;color:var(--ink-2);font-weight:650;margin:0 6px 14px 14px;vertical-align:middle}
+.clear-filters{font-size:11.5px;color:var(--blue);background:none;border:none;text-decoration:underline;vertical-align:middle;margin-bottom:14px;padding:0}
 
 /* ---------- reminder queue ---------- */
 .q-list{display:flex;flex-direction:column;gap:9px}
@@ -255,16 +280,28 @@ input.search{padding:8px 12px;border:1px solid var(--line-strong);border-radius:
         </div>
       </section>
 
-      <!-- ===== Agent / Dealer ===== -->
+      <!-- ===== Agent / Dealer / Invoice ===== -->
       <section class="view" id="view-parties">
-        <div class="card">
-          <div class="hd"><h3>Outstanding by agent or dealer</h3></div>
-          <p class="sub">Sorted by outstanding, highest first. Search narrows by name.</p>
-          <span class="toggle" id="partyToggle">
-            <button data-p="agent" aria-selected="true">Agent-wise</button>
-            <button data-p="dealer" aria-selected="false">Dealer-wise</button>
-          </span>
-          <input class="search" id="partySearch" placeholder="Search by name…">
+        <div class="card" style="max-height:78vh;overflow:auto;position:relative;padding-top:0">
+          <div class="filter-bar">
+            <div class="hd"><h3>Outstanding by agent, dealer or invoice</h3></div>
+            <p class="sub">Sorted by outstanding, highest first. Switch to Invoice-wise for per-invoice status with filters.</p>
+            <span class="toggle" id="partyToggle">
+              <button data-p="agent" aria-selected="true">Agent-wise</button>
+              <button data-p="dealer" aria-selected="false">Dealer-wise</button>
+              <button data-p="invoice" aria-selected="false">Invoice-wise</button>
+            </span>
+            <input class="search" id="partySearch" placeholder="Search invoice, dealer or agent…">
+            <span id="invoiceFilters" class="hide">
+              <span class="fb-label">Status</span>
+              <select class="filter" id="statusFilter"><option value="">All statuses</option></select>
+              <span class="fb-label">From</span>
+              <input class="date-f" id="dateFrom" type="date">
+              <span class="fb-label">To</span>
+              <input class="date-f" id="dateTo" type="date">
+              <button class="clear-filters" id="clearFilters">Clear filters</button>
+            </span>
+          </div>
           <div style="overflow-x:auto"><table id="partyTable"><thead></thead><tbody></tbody></table></div>
         </div>
       </section>
@@ -467,6 +504,20 @@ function sparkline(svg, values, color){
 }
 
 /* ---------- overview ---------- */
+function animateNumber(el, to, fmt){
+  const startText = (el.dataset.raw||"0").replace(/[^\d.-]/g,"");
+  const from = parseFloat(startText) || 0;
+  el.dataset.raw = to;
+  if(Math.abs(to-from) < 1){ el.textContent = fmt(to); return; }
+  const dur = 650, t0 = performance.now();
+  function tick(t){
+    const p = Math.min(1,(t-t0)/dur);
+    const eased = 1 - Math.pow(1-p, 3);
+    el.textContent = fmt(from + (to-from)*eased);
+    if(p<1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
 function deltaEl(id, curr, prev, goodIsUp){
   const el = $(id);
   if(prev==null || !isFinite(prev) || prev===0){ el.textContent=""; return; }
@@ -477,11 +528,11 @@ function deltaEl(id, curr, prev, goodIsUp){
 }
 function renderOverview(){
   const s = DATA.summary;
-  $("kTotal").textContent = inr(s.totalInvoice);
-  $("kReceived").textContent = inr(s.totalReceived);
-  $("kOutstanding").textContent = inr(s.totalOutstanding);
+  animateNumber($("kTotal"), s.totalInvoice, inr);
+  animateNumber($("kReceived"), s.totalReceived, inr);
+  animateNumber($("kOutstanding"), s.totalOutstanding, inr);
   const rate = s.totalInvoice ? Math.round(s.totalReceived/s.totalInvoice*100) : 0;
-  $("kRate").textContent = rate + "%";
+  animateNumber($("kRate"), rate, n => Math.round(n) + "%");
 
   const trend = DATA.dsoTrend||[];
   if(trend.length>=2){
@@ -505,25 +556,72 @@ function renderOverview(){
   $("ageingBars").innerHTML = rows.map(r => `
     <div class="ageing-row">
       <div class="tag"><span class="sw" style="background:${colorFor(r.category)}"></span>${esc(r.category)}</div>
-      <div class="track"><div class="fill" style="width:${Math.max(2,Math.round(r.amount/max*100))}%;background:${colorFor(r.category)}"></div></div>
+      <div class="track"><div class="fill" data-w="${Math.max(2,Math.round(r.amount/max*100))}" style="width:0;background:${colorFor(r.category)}"></div></div>
       <div class="amt">${inr(r.amount)} <span class="cnt">(${r.count})</span></div>
     </div>`).join("") || `<div class="empty">No data.</div>`;
+  requestAnimationFrame(()=> requestAnimationFrame(()=>{
+    document.querySelectorAll("#ageingBars .fill").forEach(el => { el.style.width = el.dataset.w + "%"; });
+  }));
 }
 
-/* ---------- agent / dealer ---------- */
+/* ---------- agent / dealer / invoice ---------- */
+const STATUS_COLOR = cat => cat==="Paid" ? "#0aac23" : cat==="Within Credit Period" ? "#257de0" : cat==="Current" ? "#5b9fe8" :
+  /1-30/.test(cat) ? "#b9820a" : /31-45|46-60/.test(cat) ? "#d9683a" : "#dc3c3d";
+const STATUS_BG = cat => cat==="Paid" ? "#e3f7ec" : cat==="Within Credit Period" ? "#e8f0fc" : cat==="Current" ? "#eef5ff" :
+  /1-30/.test(cat) ? "#fff3d6" : /31-45|46-60/.test(cat) ? "#fde6da" : "#fbe6e6";
+
+let statusFilterPopulated = false;
+function populateStatusFilter(){
+  if(statusFilterPopulated) return;
+  const cats = [...new Set((DATA.invoices||[]).map(x=>x.osCategory))].filter(Boolean);
+  $("statusFilter").innerHTML = `<option value="">All statuses</option>` + cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  statusFilterPopulated = true;
+}
+
 function renderParties(){
-  const list = (partyMode==="agent" ? DATA.agentWise : DATA.dealerWise).slice();
   const q = ($("partySearch").value||"").toLowerCase();
+  $("invoiceFilters").classList.toggle("hide", partyMode !== "invoice");
+
+  if(partyMode === "invoice"){
+    populateStatusFilter();
+    const statusVal = $("statusFilter").value;
+    const from = $("dateFrom").value, to = $("dateTo").value;
+    let list = (DATA.invoices||[]).slice();
+    if(q) list = list.filter(x => (x.invoice+" "+x.dealer+" "+x.agent).toLowerCase().includes(q));
+    if(statusVal) list = list.filter(x => x.osCategory === statusVal);
+    if(from) list = list.filter(x => x.dateIso && x.dateIso >= from);
+    if(to) list = list.filter(x => x.dateIso && x.dateIso <= to);
+    list.sort((a,b)=> b.outstanding - a.outstanding);
+
+    $("partyTable").querySelector("thead").innerHTML =
+      `<tr><th>Invoice</th><th>Dealer</th><th>Agent</th><th>Date</th><th>Due</th><th class="num">Total</th><th class="num">Received</th><th class="num">Outstanding</th><th>Status</th><th class="num">Ageing</th><th>Delivery</th></tr>`;
+    $("partyTable").querySelector("tbody").innerHTML = list.slice(0,800).map((x,i) => `
+      <tr style="animation-delay:${Math.min(i*18,350)}ms">
+        <td>${esc(x.invoice)}</td><td>${esc(x.dealer)}</td><td>${esc(x.agent)}</td>
+        <td>${esc(x.date)||"–"}</td><td>${esc(x.dueDate)||"–"}</td>
+        <td class="num">${inr(x.total)}</td><td class="num">${inr(x.received)}</td><td class="num"><b>${inr(x.outstanding)}</b></td>
+        <td><span class="status-pill" style="background:${STATUS_BG(x.osCategory)};color:${STATUS_COLOR(x.osCategory)}">${esc(x.osCategory)}</span></td>
+        <td class="num ${x.ageing>45?'risk-high':x.ageing>0?'risk-mid':''}">${x.ageing>0?x.ageing+"d":"–"}</td>
+        <td>${esc(x.deliveryStatus)||"–"}</td>
+      </tr>`).join("") || `<tr><td class="empty" colspan="11">No matching invoices.</td></tr>`;
+    if(list.length>800) toast(`Showing the top 800 of ${list.length} matching invoices — narrow the filters to see fewer.`);
+    return;
+  }
+
+  const list = (partyMode==="agent" ? DATA.agentWise : DATA.dealerWise).slice();
   const filtered = q ? list.filter(x => (x.agent||x.dealer||"").toLowerCase().includes(q)) : list;
+  const isAdmin = AUTH.role === "Admin";
   const head = partyMode==="agent"
-    ? `<tr><th>Agent</th><th class="num">Orders</th><th class="num">Invoiced</th><th class="num">Received</th><th class="num">Outstanding</th><th class="num">Overdue</th></tr>`
+    ? `<tr><th>Agent</th><th class="num">Orders</th><th class="num">Invoiced</th><th class="num">Received</th><th class="num">Outstanding</th><th class="num">Overdue</th><th>Email</th></tr>`
     : `<tr><th>Dealer</th><th>Phone</th><th class="num">Orders</th><th class="num">Invoiced</th><th class="num">Received</th><th class="num">Outstanding</th><th class="num">Overdue</th></tr>`;
   $("partyTable").querySelector("thead").innerHTML = head;
-  $("partyTable").querySelector("tbody").innerHTML = filtered.map(x => {
+  $("partyTable").querySelector("tbody").innerHTML = filtered.map((x,i) => {
     const riskCls = x.overdueAmount > 0.5*x.outstanding && x.outstanding>0 ? "risk-high" : x.overdueAmount>0 ? "risk-mid" : "";
+    const delay = `style="animation-delay:${Math.min(i*20,350)}ms"`;
     return partyMode==="agent"
-    ? `<tr><td>${esc(x.agent)}</td><td class="num">${x.orders}</td><td class="num">${inr(x.totalInvoice)}</td><td class="num">${inr(x.received)}</td><td class="num"><b>${inr(x.outstanding)}</b></td><td class="num ${riskCls}">${inr(x.overdueAmount)}</td></tr>`
-    : `<tr><td>${esc(x.dealer)}</td><td>${esc(x.phone)||"–"}</td><td class="num">${x.orders}</td><td class="num">${inr(x.totalInvoice)}</td><td class="num">${inr(x.received)}</td><td class="num"><b>${inr(x.outstanding)}</b></td><td class="num ${riskCls}">${inr(x.overdueAmount)}</td></tr>`;
+    ? `<tr ${delay}><td>${esc(x.agent)}</td><td class="num">${x.orders}</td><td class="num">${inr(x.totalInvoice)}</td><td class="num">${inr(x.received)}</td><td class="num"><b>${inr(x.outstanding)}</b></td><td class="num ${riskCls}">${inr(x.overdueAmount)}</td>
+        <td><button class="btn mini gold" data-act="email-agent" data-agent="${esc(x.agent)}" ${x.hasEmail && isAdmin ? "" : "disabled"}>${x.hasEmail ? "Email outstanding" : "No email on file"}</button></td></tr>`
+    : `<tr ${delay}><td>${esc(x.dealer)}</td><td>${esc(x.phone)||"–"}</td><td class="num">${x.orders}</td><td class="num">${inr(x.totalInvoice)}</td><td class="num">${inr(x.received)}</td><td class="num"><b>${inr(x.outstanding)}</b></td><td class="num ${riskCls}">${inr(x.overdueAmount)}</td></tr>`;
   }).join("") || `<tr><td class="empty" colspan="7">No matches.</td></tr>`;
 }
 $("partyToggle").addEventListener("click", e=>{
@@ -533,6 +631,19 @@ $("partyToggle").addEventListener("click", e=>{
   renderParties();
 });
 $("partySearch").addEventListener("input", renderParties);
+$("statusFilter").addEventListener("change", renderParties);
+$("dateFrom").addEventListener("change", renderParties);
+$("dateTo").addEventListener("change", renderParties);
+$("clearFilters").addEventListener("click", ()=>{ $("statusFilter").value=""; $("dateFrom").value=""; $("dateTo").value=""; $("partySearch").value=""; renderParties(); });
+$("partyTable").addEventListener("click", async e => {
+  const btn = e.target.closest("button[data-act='email-agent']"); if(!btn) return;
+  const agent = btn.dataset.agent; btn.disabled = true; const old = btn.textContent; btn.textContent = "Sending…";
+  try{
+    const r = await api({ action:"emailAgentOutstanding", token:AUTH.token, agent });
+    toast(r.ok ? `Emailed ${agent}'s outstanding list to ${r.emailedTo} (${r.count} invoice${r.count===1?"":"s"}).` : (r.error||"Could not send."));
+  }catch(err){ toast("Could not reach the server."); }
+  btn.disabled = false; btn.textContent = old;
+});
 
 /* ---------- reminders ---------- */
 const TAG_LABEL = { delivery:"Delivery notice", reminder:"Due soon", overdue:"Overdue" };
@@ -574,7 +685,7 @@ $("qList").addEventListener("click", async e => {
 
 /* ---------- record payment ---------- */
 function renderInvoiceList(){
-  const list = DATA.invoiceIndex||[];
+  const list = (DATA.invoices||[]).filter(x=>x.outstanding>0).sort((a,b)=>b.outstanding-a.outstanding);
   $("invoiceList").innerHTML = list.slice(0,2000).map(x => `<option value="${esc(x.invoice)}">${esc(x.dealer)} · ${inr(x.outstanding)} due</option>`).join("");
 }
 $("fileDrop").addEventListener("click", ()=> $("pFile").click());
