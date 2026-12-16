@@ -2858,7 +2858,7 @@ async function load(kind="all"){
     await fetchMonths(list);
     ingest(); UPDATED = META.updated || "";
     dot.className = CALLS.length ? (CONFIG.DATA_URL ? "dot" : "dot demo") : "dot err";
-    st.textContent = (CONFIG.DATA_URL ? "Live" : "Demo") + (UPDATED ? ` · Refreshed at ${fmtUpdated(UPDATED)}` : "") + (AUTH.name ? ` · ${AUTH.name}` : "") + " · v43";
+    st.textContent = (CONFIG.DATA_URL ? "Live" : "Demo") + (UPDATED ? ` · Refreshed at ${fmtUpdated(UPDATED)}` : "") + (AUTH.name ? ` · ${AUTH.name}` : "") + " · v45";
     const msgs = [];
     const bf = META.backfill || {};
     if(bf.done===false) msgs.push(`Pulling history from LSQ (${bf.pct||0}% done) — ${bf.text||""}. Older dates appear once it finishes.${bf.error?" Last error: "+bf.error:""}`);
@@ -6885,6 +6885,12 @@ body.view-b2b .topbar header .sec-badge,body.view-reports .topbar header .sec-ba
 .px-tabs button[aria-pressed=true]{background:var(--pc);border-color:var(--pc);color:#fff}
 .px-note{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--pc-soft);color:var(--pro-text);font:500 13px Inter}
 @media (max-width:760px){ html body [id^="view-"] > section.grid2{grid-template-columns:1fr!important} html body .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important} html body .topbar header{padding:12px 14px!important} }
+
+/* v43b: light-mode app bar buttons */
+html[data-theme="light"] #helpBtn, html[data-theme="light"] #themeBtn, html[data-theme="light"] #logoutBtn, html[data-theme="light"] #sbToggle{color:#0f172a!important;background:#fff!important;border:1px solid #d0d5dd!important;box-shadow:0 1px 2px rgba(16,24,40,.06)!important}
+html[data-theme="light"] #helpBtn svg, html[data-theme="light"] #themeBtn svg, html[data-theme="light"] #logoutBtn svg{color:#0f172a!important;stroke:currentColor}
+html[data-theme="light"] #helpBtn:hover, html[data-theme="light"] #themeBtn:hover, html[data-theme="light"] #logoutBtn:hover{background:#f2f4f7!important}
+html[data-theme="light"] #clock{color:#475467!important;background:#f8fafc;border:1px solid #e4e7ec}
 </style>
 <script>
 /* =================== v43: departments (ISD / B2B Corporate Gifting), Reports section, quieter refresh =================== */
@@ -6924,9 +6930,7 @@ body.view-b2b .topbar header .sec-badge,body.view-reports .topbar header .sec-ba
   function renderB2B(){
     const s = B2B_SECS.find(x=>x.k===B2B.sec) || B2B_SECS[0];
     $("crumb").textContent = "B2B Corporate Gifting"; $("pageTitle").textContent = s.name; document.title = `B2B — ${s.name} — Frido`;
-    $("view-b2b").innerHTML = `<div class="px-head"><div><span class="sec-badge">${B2B_ICON} B2B CORPORATE GIFTING</span><p>This department gets the same reports as ISD. Each report below is switched on as soon as its logic (sheet, columns and rules) is shared.</p></div></div>`+
-      `<div class="px-grid">${s.items.map(([t,d])=>`<div class="px-card"><b>${esc(t)}</b><span>${esc(d)}</span><span class="st">Logic pending</span></div>`).join("")}</div>`+
-      `<div class="px-note">To switch a report on, send: the sheet link and tab, which rows count as Corporate Gifting, and the columns for date, agent, product, quantity and revenue.</div>`;
+    $("view-b2b").innerHTML = `<div class="soon"><div class="soon-ic">${B2B_ICON}</div><span class="soon-tag">B2B Corporate Gifting</span><h3>${esc(s.name)}</h3><p>Coming soon</p></div></div>`;
   }
   /* ---------- ISD Reports section: slots for the automated reports ---------- */
   function renderReports(){
@@ -6955,6 +6959,235 @@ body.view-b2b .topbar header .sec-badge,body.view-reports .topbar header .sec-ba
   const _load43 = load;
   load = async function(kind){ if(kind==="auto" && document.hidden) return; const y = scrollY; const r = await _load43.apply(this, arguments); if(kind==="auto") scrollTo(0, y); return r; };
   try{ buildNav(); }catch(e){}
+})();
+</script>
+<style id="v44">
+/* ===== v44: ISD Reports — Mobility & Ergo Furniture performance (Excel layout) ===== */
+html body.view-reports #fbar{display:flex!important}
+html body.view-reports #fbDate .filters{display:flex!important}
+html body.view-reports #fbDate .filters.is-custom .range{display:flex!important}
+body.view-reports #fbVert, body.view-reports #fbTeam, body.view-reports #fbAgentG, body.view-reports #fbReset, body.view-reports #cmpBtn, body.view-reports #foot{display:none!important}
+.rp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 14px}
+.rp-tabs button{font:600 13.5px/1 inherit;padding:10px 16px;border-radius:10px;border:1px solid var(--pro-line,#e4e7ec);background:var(--pro-card,#fff);color:var(--pro-text,#0f172a);cursor:pointer}
+.rp-tabs button[aria-pressed="true"]{background:#d97706;border-color:#d97706;color:#fff}
+.rp-card{background:var(--pro-card,#fff);border:1px solid var(--pro-line,#e4e7ec);border-radius:14px;padding:16px 16px 12px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.rp-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.rp-top h3{margin:0;font-size:17px;color:var(--pro-text,#0f172a)}
+.rp-top p{margin:3px 0 0;font-size:12.5px;color:var(--pro-sub,#475467)}
+.rp-acts{display:flex;gap:8px}
+.rp-acts button{font:600 13px/1 inherit;padding:9px 14px;border-radius:9px;cursor:pointer;border:1px solid var(--pro-line,#d0d5dd);background:var(--pro-card,#fff);color:var(--pro-text,#0f172a)}
+.rp-acts button.xl{background:#107c41;border-color:#107c41;color:#fff}
+.rp-scroll{overflow:auto;border:1px solid #9aa4b2;border-radius:4px;background:#fff}
+/* Excel look — same colours in light and dark so it matches the sheet */
+#view-reports table.xlrep{border-collapse:collapse!important;font-family:Calibri,Aptos,"Segoe UI",Arial,sans-serif!important;font-size:12.5px!important;color:#000!important;background:#fff!important;width:100%;white-space:nowrap;margin:0!important;box-shadow:none!important}
+#view-reports table.xlrep th, #view-reports table.xlrep td{border:1px solid #000!important;padding:3px 7px!important;text-align:center!important;font-size:12.5px!important;color:#000!important;background:transparent;letter-spacing:0!important;text-transform:none!important;height:auto!important;line-height:1.35!important;font-weight:inherit}
+#view-reports table.xlrep tr{background:#fff!important}
+#view-reports table.xlrep tr:hover td{filter:none!important}
+#view-reports table.xlrep thead tr.r1 td{border:none!important;border-bottom:1px solid #000!important;font-weight:700!important;background:#fff!important}
+#view-reports table.xlrep thead tr.r1 td.lab{text-align:left!important}
+#view-reports table.xlrep thead th{background:#1f3864!important;color:#fff!important;font-weight:700!important;padding:6px 7px!important;white-space:normal!important;min-width:64px;line-height:1.2!important;position:sticky;top:0;z-index:2}
+#view-reports table.xlrep td.ag{position:sticky;left:0;z-index:1;min-width:160px;background:#fff!important}
+#view-reports table.xlrep thead th:first-child{left:0;z-index:3;min-width:160px}
+#view-reports table.xlrep tr.tl, #view-reports table.xlrep tr.tl td, #view-reports table.xlrep tr.tl td.ag{background:#fce4d6!important;font-weight:700!important}
+#view-reports table.xlrep tr.tot, #view-reports table.xlrep tr.tot td, #view-reports table.xlrep tr.tot td.ag{background:#ddebf7!important;font-weight:700!important}
+#view-reports table.xlrep td.cur{text-align:right!important}
+#view-reports table.xlrep td.cur i{float:left;font-style:normal;padding-right:6px}
+#view-reports table.xlrep tr.flag td.f{color:#ff0000!important;font-weight:700!important}
+#view-reports table.xlrep td.g{background:#c6efce!important;color:#006100!important}
+#view-reports table.xlrep td.b{background:#ffc7ce!important;color:#9c0006!important}
+.rp-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--pro-sub,#475467);margin-top:10px}
+.rp-legend span{display:inline-flex;align-items:center;gap:6px}
+.rp-legend s{display:inline-block;width:14px;height:12px;border:1px solid #888;text-decoration:none}
+.rp-note{font-size:12px;color:var(--pro-sub,#475467);margin-top:8px;line-height:1.5}
+.rp-more{margin-top:18px}
+
+/* v45: Coming soon */
+body.view-b2b #foot{display:none!important}
+
+.soon{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:46vh;background:var(--pro-card,#fff);border:1px dashed var(--pro-line,#d0d5dd);border-radius:16px;padding:40px 20px;gap:8px}
+.soon-ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:rgba(37,99,235,.1);color:#2563eb}
+.soon-ic svg{width:26px;height:26px}
+.soon-tag{font:700 11px/1 inherit;letter-spacing:.08em;text-transform:uppercase;color:#2563eb}
+.soon h3{margin:4px 0 0;font-size:22px;color:var(--pro-text,#0f172a)}
+.soon p{margin:0;font-size:15px;font-weight:600;color:var(--pro-sub,#475467)}
+</style>
+<script>
+/* ===== v44: ISD Reports — Mobility Performance and Ergo Furniture Performance =====
+   Layout, colours and formulas copied from the "Ergo and Mob performance" Excel.
+   Monthly targets per agent: edit REPORTS44.TARGETS (a month keeps using the last month's targets until a new month is added). */
+window.REPORTS44 = {
+  // month → { agent: monthly revenue target }
+  TARGETS: {
+    "2026-12": {
+      "Aditi Gautam":1500000,"Ansh Chaudhary":600000,"Arvindkumar Pallar":600000,"Janhavi Patil":600000,"Sonali Chatap":2000000,
+      "Ashish Shaikh":1500000,"Yash Kanake":500000,"Vimala Chaudhary":1500000,"Ashutosh Patil":600000,"Nikhil Kherde":1500000,
+      "Asif Javed":2000000,"Lajri P":1500000,"Vivek S":1000000,"Sanskar Sahu":1000000,"Deepali Tondre":1000000,
+      "Bipasha Saha":2000000,"Vedika Awal":1500000,"Pranjal Jadhao":600000,"Ananya Raj":400000,"Prerna Bhojwani":1500000,
+      "Harshit Sharma":1500000,"Karina Panchal":500000,"Prajwal Mute":600000,"Aditya Phule":2000000,"Seeya Arondekar":700000,
+      "Kaif Mutwali":2000000,"Vrushali Patole":1000000,"Vansh Kumar":1500000,"Prasad P":1500000,
+      "Rohit B":2000000,"Aditya Nigam":1500000,"Vanshri M":1500000,"Shreyash Kasture":500000,
+      "Epeksha Bhusari":2500000,"Kartik Mahale":1000000,"Shivam Chouhan":500000,
+      "Shashank M":2500000,"Sahil Raj":500000,"Tanya D":1500000,
+      "Shiwani C":2500000,"Sanskar V":1500000,"Suyesh T":1000000,
+      "Vaishali K":2500000,"Khushi J":1000000,"Dhriti S":1000000,
+      "Sejal P":1500000,"Aditi Thikekar":500000
+    }
+  },
+  // names shown in red in the Excel
+  RED: ["Ansh Chaudhary","Lajri P","Deepali Tondre","Vedika Awal","Pranjal Jadhao","Karina Panchal","Prajwal Mute","Vanshri M","Tanya D","Khushi J","Dhriti S"],
+  // Excel: daily target = monthly ÷ (days in month − Sundays); target till date = daily × calendar days
+  REPORTS: [
+    { key:"mob", name:"Mobility Performance", product:"Mobility", green:0.70, red:0, connGreen:0.70, ergo:false,
+      teams:[ ["Aditi Gautam (TL)","Aditi Gautam",["Ansh Chaudhary","Arvindkumar Pallar","Janhavi Patil","Sonali Chatap"]],
+              ["Ashish Shaikh (TL)","Ashish Shaikh",["Yash Kanake","Vimala Chaudhary","Ashutosh Patil","Nikhil Kherde"]],
+              ["Asif Javed (TL)","Asif Javed",["Lajri P","Vivek S","Sanskar Sahu","Deepali Tondre"]],
+              ["Bipasha Saha (TL)","Bipasha Saha",["Vedika Awal","Pranjal Jadhao","Ananya Raj","Prerna Bhojwani"]],
+              ["Harshit Sharma (TL)","Harshit Sharma",["Karina Panchal","Prajwal Mute","Aditya Phule","Seeya Arondekar"]],
+              ["Kaif Mutwali (TL)","Kaif Mutwali",["Vrushali Patole","Vansh Kumar","Prasad P"]],
+              ["Rohit B (TL)","Rohit B",["Aditya Nigam","Vanshri M","Shreyash Kasture"]] ] },
+    { key:"ergo", name:"Ergo Furniture Performance", product:"Ergo Furniture", green:0.50, red:0.20, connGreen:0, ergo:true,
+      teams:[ ["Epeksha Bhusari (TeamLead)","Epeksha Bhusari",[["Kartik Mahale","Kartik Mahale"],["Shivam C","Shivam Chouhan"]]],
+              ["Shashank Marathe (TeamLead)","Shashank M",[["Sahil R","Sahil Raj"],["Tanya","Tanya D"]]],
+              ["Shiwani C (TeamLead)","Shiwani C",[["Sanskar V","Sanskar V"],["Suyesh T","Suyesh T"]]],
+              ["Vaishali K (TeamLead)","Vaishali K",[["Khushi J","Khushi J"],["Dhriti S","Dhriti S"]]],
+              ["Sejal (TeamLead)","Sejal P",[["Aditi Theikar","Aditi Thikekar"]]] ] }
+  ]
+};
+(function(){
+  const R = window.REPORTS44;
+  let cur = "mob"; try{ cur = localStorage.getItem("frido_rep44") || "mob"; }catch(e){}
+  const pad = n => String(n).padStart(2,"0");
+  const ds = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const parse = s => new Date(+s.slice(0,4), +s.slice(5,7)-1, +s.slice(8,10));
+  const ordinal = n => n + (n%100>=11&&n%100<=13 ? "th" : ({1:"st",2:"nd",3:"rd"}[n%10]||"th"));
+  const inr0 = v => Math.round(v).toLocaleString("en-US");
+  const num0 = v => Math.round(v).toLocaleString("en-US");
+  const pc = v => isFinite(v) ? Math.round(v*100)+"%" : "0%";
+  function monthTargets(ym){ const ks = Object.keys(R.TARGETS).sort(); let k = null; ks.forEach(m=>{ if(m<=ym) k=m; }); return R.TARGETS[k || ks[0]] || {}; }
+  function workDaysInMonth(ym){ const y=+ym.slice(0,4), m=+ym.slice(5,7), n=new Date(y,m,0).getDate(); let c=0; for(let d=1; d<=n; d++) if(new Date(y,m-1,d).getDay()!==0) c++; return c; }
+  /** target for the chosen dates: daily target (monthly ÷ Mon–Sat days) × calendar days, month by month */
+  function targetFor(name, from, to){ let t=0, daily=0, monthly=0; for(let d=parse(from); ds(d)<=to; d.setDate(d.getDate()+1)){ const ym=ds(d).slice(0,7); const mt=+(monthTargets(ym)[name]||0); const dl=mt/workDaysInMonth(ym); t+=dl; daily=dl; monthly=mt; } return {till:t, daily, monthly}; }
+  const keysOf = n => { const l=String(n).trim().toLowerCase(); return [l, short(n), shortLast(n)]; };
+
+  function build(rep){
+    const from = state.from, to = state.to;
+    const people = [];   // {show, name, tl, team}
+    rep.teams.forEach(([tlShow, tlName, mem], ti)=>{ people.push({show:tlShow, name:tlName, tl:true, team:ti}); mem.forEach(m=>{ const [s,n] = Array.isArray(m)?m:[m,m]; people.push({show:s, name:n, tl:false, team:ti}); }); });
+    const idx = {}; people.forEach((p,i)=>{ const [f,s,sl] = keysOf(p.name); idx["f:"+f]=i; if(!("s:"+s in idx)) idx["s:"+s]=i; else idx["s:"+s]=-1; if(!("l:"+sl in idx)) idx["l:"+sl]=i; else idx["l:"+sl]=-1; });
+    const find = n => { if(!n) return -1; const [f,s,sl]=keysOf(n); if(("f:"+f) in idx) return idx["f:"+f]; const a=idx["l:"+sl]; if(a!=null && a>=0) return a; const b=idx["s:"+s]; return b!=null && b>=0 ? b : -1; };
+    const S = people.map(()=>({rev:0, dials:0, conn:0, dreq:0, dconv:0}));
+    const days = new Set();
+    CALLS.forEach(r=>{ if(r.date<from||r.date>to||r.product!==rep.product) return; days.add(r.date); const i=find(r.agent); if(i<0) return; S[i].dials+=r.dials; if(r.connected) S[i].conn+=r.dials; });
+    SALES.forEach(r=>{ if(r.date<from||r.date>to||r.product!==rep.product) return; const i=find(r.agent); if(i<0) return; S[i].rev+=r.amount; });
+    DEMOS.forEach(r=>{ if(r.date<from||r.date>to||r.product!==rep.product) return; const i=find(r.agent); if(i<0) return; S[i].dreq++; S[i].dconv+=(r.sale?1:0); });
+    const wd = days.size || 1;
+    people.forEach((p,i)=>{ const t=targetFor(p.name, from, to); Object.assign(S[i], {daily:t.daily, till:t.till, monthly:t.monthly}); });
+    return {people, S, wd, from, to};
+  }
+
+  const cols = rep => rep.ergo
+    ? ["Agent","Total Target","Daily Target",null,"Revenue","Achievement %","Dialled Calls","Connected Calls","Daily Average Calls","Call Connectivity (%)","Demos Requested","Demos Converted","Demo Connectivity (%)","Daily avg"]
+    : ["Agent","Daily Target",null,"Revenue","Achievement %","Dialled Calls","Connected Calls","Daily Average Calls","Call Connectivity (%)","Demos Requested","Demos Converted","AVG DEMO/Day"];
+
+  function rowCells(rep, x, wd){
+    const ach = x.till ? x.rev/x.till : 0, cc = x.dials ? x.conn/x.dials : 0;
+    const achCls = (rep.green && ach>=rep.green) ? "g" : (rep.red && ach<rep.red) ? "b" : "";
+    const c = [];
+    if(rep.ergo) c.push({cur:x.monthly, f:1});
+    c.push({cur:x.daily, f:1}, {cur:x.till, f:1}, {cur:x.rev, f:1}, {t:pc(ach), cls:achCls, f:1},
+           {t:num0(x.dials)}, {t:num0(x.conn)}, {t:num0(x.conn/wd)}, {t:pc(cc), cls:(rep.connGreen && cc>=rep.connGreen)?"g":""},
+           {t:num0(x.dreq)}, {t:num0(x.dconv)});
+    if(rep.ergo) c.push({t:pc(x.dreq ? x.dconv/x.dreq : 0)});
+    c.push({t:num0(x.dreq/wd)});
+    return c;
+  }
+  const add = (a,b) => { ["rev","dials","conn","dreq","dconv","daily","till","monthly"].forEach(k=>a[k]=(a[k]||0)+(b[k]||0)); return a; };
+
+  function tableHtml(rep, B){
+    const tillLbl = B.from.slice(0,7)===B.to.slice(0,7) ? `Target till ${ordinal(+B.to.slice(8,10))}` : `Target till ${+B.to.slice(8,10)} ${MON[+B.to.slice(5,7)-1]}`;
+    const hd = cols(rep).map(h=>h===null?tillLbl:h);
+    const cell = c => c.cur!=null ? `<td class="cur${c.f?' f':''}"><i>₹</i>${inr0(c.cur)}</td>` : `<td class="${[c.cls||'', c.f?'f':''].join(' ').trim()}">${c.t}</td>`;
+    let body = "", grand = {};
+    rep.teams.forEach((t,ti)=>{
+      const tot = {};
+      B.people.forEach((p,i)=>{ if(p.team!==ti) return; const x=B.S[i]; add(tot,x); const flag = R.RED.includes(p.name);
+        body += `<tr class="${p.tl?'tl':''}${flag?' flag':''}"><td class="ag f">${esc(p.show)}</td>${rowCells(rep,x,B.wd).map(cell).join("")}</tr>`; });
+      add(grand, tot);
+      body += `<tr class="tot"><td class="ag">Team Total</td>${rowCells(rep,tot,B.wd).map(cell).join("")}</tr>`;
+    });
+    const n = hd.length;
+    let r1 = new Array(n).fill("");
+    if(rep.ergo){ r1[0] = `<td class="lab">Team Target</td>`; r1[1] = `<td class="cur"><i>₹</i>${inr0(grand.monthly||0)}</td>`; for(let i=2;i<n;i++) r1[i]="<td></td>"; }
+    else { for(let i=0;i<n;i++) r1[i]="<td></td>"; r1[6]=`<td>${num0(grand.conn||0)}</td>`; r1[7]=`<td>${num0((grand.conn||0)/B.wd)}</td>`; r1[9]=`<td>${num0(grand.dreq||0)}</td>`; r1[11]=`<td>${num0((grand.dreq||0)/B.wd)}</td>`; }
+    return { html:`<table class="xlrep" id="xlrep"><thead><tr class="r1">${r1.join("")}</tr><tr>${hd.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>`, grand };
+  }
+
+  const fmtD = s => `${+s.slice(8,10)} ${MON[+s.slice(5,7)-1]} ${s.slice(0,4)}`;
+  function renderIsdReports(){
+    $("crumb").textContent = "Reports"; $("pageTitle").textContent = "Automated Reports"; document.title = "Automated Reports — Frido";
+    const rep = R.REPORTS.find(r=>r.key===cur) || R.REPORTS[0];
+    const B = build(rep), T = tableHtml(rep, B);
+    const noT = !Object.keys(R.TARGETS).some(m=>m<=B.to.slice(0,7));
+    $("view-reports").innerHTML =
+      `<div class="rp-tabs" role="tablist">${R.REPORTS.map(r=>`<button type="button" data-rep="${r.key}" aria-pressed="${r.key===rep.key}">${esc(r.name)}</button>`).join("")}</div>
+      <div class="rp-card">
+        <div class="rp-top"><div><h3>${esc(rep.name)}</h3><p>${fmtD(B.from)} – ${fmtD(B.to)} · ${B.wd} working day${B.wd===1?"":"s"} (days with calls) · change dates in the Date bar above</p></div>
+          <div class="rp-acts"><button type="button" class="xl" id="rpXl">Download Excel</button><button type="button" id="rpPdf">PDF</button></div></div>
+        <div class="rp-scroll">${T.html}</div>
+        <div class="rp-legend"><span><s style="background:#1f3864"></s>Header</span><span><s style="background:#fce4d6"></s>Team lead</span><span><s style="background:#ddebf7"></s>Team total</span><span><s style="background:#c6efce"></s>Achievement ≥ ${Math.round(rep.green*100)}%</span>${rep.red?`<span><s style="background:#ffc7ce"></s>Achievement below ${Math.round(rep.red*100)}%</span>`:""}${rep.connGreen?`<span><s style="background:#c6efce"></s>Connectivity ≥ ${Math.round(rep.connGreen*100)}%</span>`:""}<span><b style="color:#f00">Red name</b> = marked in red in the Excel</span></div>
+        <div class="rp-note">Daily target = monthly target ÷ days in the month without Sundays. Target till date = daily target × days from the start date. Achievement = revenue ÷ target till date. Daily averages = total ÷ working days. Connected calls = dials with a connected status.${noT?" <b>No targets set for these dates.</b>":""}</div>
+      </div>`;
+    $("view-reports").querySelectorAll("[data-rep]").forEach(b=>b.onclick=()=>{ cur=b.dataset.rep; try{ localStorage.setItem("frido_rep44", cur); }catch(e){} renderIsdReports(); });
+    const title = `${rep.name} — ${fmtD(B.from)} to ${fmtD(B.to)}`;
+    $("rpXl").onclick = ()=>downloadXls(title, rep.name.replace(/\s+/g,"_")+"_"+B.from+"_to_"+B.to+".xls");
+    $("rpPdf").onclick = ()=>printRep(title);
+  }
+  const XL_CSS = `table{border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt}th,td{border:.5pt solid #000;padding:2px 6px;text-align:center;white-space:nowrap}
+    thead th{background:#1f3864;color:#fff;font-weight:700;white-space:normal}tr.r1 td{border:none;font-weight:700}tr.r1 td.lab{text-align:left}tr.tl td{background:#fce4d6;font-weight:700}tr.tot td{background:#ddebf7;font-weight:700}
+    td.cur{text-align:right;mso-number-format:"\\0022₹\\0022\\ \\#\\,\\#\\#0"}tr.flag td.f{color:#f00;font-weight:700}td.g{background:#c6efce;color:#006100}td.b{background:#ffc7ce;color:#9c0006}`;
+  function cleanTable(){ const t=$("xlrep").cloneNode(true); t.querySelectorAll("td.cur").forEach(td=>{ const i=td.querySelector("i"); if(i) i.remove(); td.textContent = td.textContent.replace(/,/g,""); }); return t.outerHTML; }
+  function downloadXls(title, file){
+    const X = v => String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const FILL = {tl:"#FCE4D6", tot:"#DDEBF7", hd:"#1F3864", g:"#C6EFCE", b:"#FFC7CE"};
+    const FMT = {cur:'&quot;₹&quot;* #,##0', pct:"0%", num:"#,##0"};
+    const styles = {}; let sid = 0;
+    const st = o => { const k = JSON.stringify(o); if(styles[k]) return styles[k].id; const id = "s"+(++sid);
+      const bd = o.nob ? "" : `<Borders>${["Left","Right","Top","Bottom"].map(p=>`<Border ss:Position="${p}" ss:LineStyle="Continuous" ss:Weight="1"/>`).join("")}</Borders>`;
+      const col = o.fc || (o.fill==="g" ? "#006100" : o.fill==="b" ? "#9C0006" : "#000000");
+      styles[k] = {id, xml:`<Style ss:ID="${id}"><Alignment ss:Horizontal="${o.al||"Center"}" ss:Vertical="Center"${o.wrap?' ss:WrapText="1"':""}/>${bd}<Font ss:FontName="Calibri" ss:Size="${o.sz||11}"${o.bold?' ss:Bold="1"':""} ss:Color="${col}"/>${o.fill?`<Interior ss:Color="${FILL[o.fill]}" ss:Pattern="Solid"/>`:""}${o.fmt?`<NumberFormat ss:Format="${FMT[o.fmt]}"/>`:""}</Style>`};
+      return id; };
+    const cell = (v, o, type) => `<Cell ss:StyleID="${st(o)}"><Data ss:Type="${type||"String"}">${X(v)}</Data></Cell>`;
+    const tbl = $("xlrep"), ncol = tbl.querySelectorAll("thead th").length;
+    const rows = [];
+    rows.push(`<Row ss:Height="20">${cell(title,{nob:1,al:"Left",bold:1,sz:13})}</Row>`);
+    // row 1 (totals / team target)
+    rows.push(`<Row>${[...tbl.querySelectorAll("thead tr.r1 td")].map(td=>{ const t=td.textContent.replace(/₹/g,"").trim(); if(!t) return `<Cell ss:StyleID="${st({nob:1})}"/>`; const isCur=td.classList.contains("cur"); const n=t.replace(/,/g,""); return /^[\d.]+$/.test(n) ? cell(n,{nob:1,bold:1,fmt:isCur?"cur":"num",al:isCur?"Right":"Center"},"Number") : cell(t,{nob:1,bold:1,al:"Left"}); }).join("")}</Row>`);
+    rows.push(`<Row ss:Height="34">${[...tbl.querySelectorAll("thead th")].map(th=>cell(th.textContent,{fill:"hd",fc:"#FFFFFF",bold:1,wrap:1})).join("")}</Row>`);
+    tbl.querySelectorAll("tbody tr").forEach(tr=>{
+      const rt = tr.classList.contains("tl") ? "tl" : tr.classList.contains("tot") ? "tot" : "", flag = tr.classList.contains("flag");
+      const cs = [...tr.children].map(td=>{
+        const red = flag && td.classList.contains("f"), fill = td.classList.contains("g") ? "g" : td.classList.contains("b") ? "b" : rt;
+        const base = {fill: fill||undefined, bold: rt?1:(red?1:undefined), fc: red && !td.classList.contains("g") && !td.classList.contains("b") ? "#FF0000" : undefined};
+        const t = td.textContent.replace(/₹/g,"").trim();
+        if(td.classList.contains("ag")) return cell(t, base);
+        if(td.classList.contains("cur")) return cell(t.replace(/,/g,""), Object.assign({}, base, {fmt:"cur", al:"Right"}), "Number");
+        if(/%$/.test(t)) return cell(String(+t.replace("%","")/100), Object.assign({}, base, {fmt:"pct"}), "Number");
+        return cell(t.replace(/,/g,""), Object.assign({}, base, {fmt:"num"}), "Number");
+      });
+      rows.push(`<Row>${cs.join("")}</Row>`);
+    });
+    const colsXml = `<Column ss:Width="170"/>` + new Array(ncol-1).fill(`<Column ss:Width="82"/>`).join("");
+    const xml = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="Default" ss:Name="Normal"><Font ss:FontName="Calibri" ss:Size="11"/></Style>${Object.values(styles).map(s=>s.xml).join("")}</Styles><Worksheet ss:Name="${X(title.split(" — ")[0].slice(0,31))}"><Table>${colsXml}${rows.join("")}</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>3</SplitHorizontal><TopRowBottomPane>3</TopRowBottomPane><SplitVertical>1</SplitVertical><LeftColumnRightPane>1</LeftColumnRightPane><ActivePane>0</ActivePane><PageSetup><Layout x:Orientation="Landscape"/></PageSetup><FitToPage/><Print><FitWidth>1</FitWidth><FitHeight>0</FitHeight><ValidPrinterInfo/><PaperSizeIndex>9</PaperSizeIndex></Print></WorksheetOptions></Worksheet></Workbook>`;
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([xml],{type:"application/vnd.ms-excel"})); a.download=file; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },800);
+  }
+  function printRep(title){
+    const w = window.open("", "_blank"); if(!w) return;
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 landscape;margin:8mm}body{margin:0;font-family:Calibri,Arial,sans-serif}h2{font-size:14pt;margin:0 0 6px}${XL_CSS}table{font-size:8.5pt;width:100%}td.cur i{float:left;font-style:normal}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><h2>${esc(title)}</h2>${$("xlrep").outerHTML}<script>setTimeout(()=>print(),300)<\/script></body></html>`);
+    w.document.close();
+  }
+  window.renderIsdReports = renderIsdReports;
+  const _rev = window.renderExtraView;
+  window.renderExtraView = function(){ if(state.view==="reports") return renderIsdReports(); return _rev && _rev.apply(this, arguments); };
 })();
 </script>
 </body>
